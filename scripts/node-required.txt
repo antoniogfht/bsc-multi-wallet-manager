@@ -1,0 +1,13 @@
+
+  Node.js is not installed on this computer. The app needs it to run.
+
+  Option 1 - Automatic (recommended):
+    Open Start, type "Terminal", press Enter, then paste this command:
+
+        winget install OpenJS.NodeJS.LTS
+
+  Option 2 - Download the installer:
+    Go to https://nodejs.org, download the LTS version for Windows and install it with the default options.
+
+  When it is installed, close this window and run START.bat again.
+

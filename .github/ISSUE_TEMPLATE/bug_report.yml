@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public. Never post a private key, seed phrase, vault password, API key, your `.env` file or your `data` folder.**
+        Wallet addresses and transaction hashes are public data, but they can be linked to you. Remove them if you want to keep them private.
+        Report security problems with "Report a vulnerability" in the Security tab instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect and what did you see instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If possible, reproduce it with DEMO.bat or on BSC Testnet.
+      placeholder: |
+        1. Open the demo
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options: [Demo (simulated chain), BSC Testnet, BSC Mainnet, Not related to a network]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: App version or commit, Windows, Node.js (`node --version`) and browser
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The relevant lines of `logs/app.log`. Read them before you paste them.
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: This report contains no private key, seed phrase, password or API key.
+          required: true

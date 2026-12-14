@@ -1,0 +1,7 @@
+# Configuration for gitleaks (https://github.com/gitleaks/gitleaks).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public EVM addresses (40 hex digits). Private keys have 64 and are still reported."
+regexes = ['''^0x[0-9a-fA-F]{40}$''']

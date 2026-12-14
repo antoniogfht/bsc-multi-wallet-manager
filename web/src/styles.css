@@ -1,0 +1,130 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-canvas: #101214;
+  --color-surface: #17191c;
+  --color-raised: #1f2226;
+  --color-line: #2b2f34;
+  --color-line-strong: #454a51;
+  --color-ink: #eceae5;
+  --color-dim: #abaeb2;
+  --color-faint: #8b8f95;
+  --color-accent: #f0b90b;
+  --color-accent-strong: #ffcb2e;
+  --color-accent-ink: #1b1500;
+  /* Status colours: only for statuses, always together with an icon and text. */
+  --color-good: #4cbf8b;
+  --color-warn: #f0935a;
+  --color-bad: #f37777;
+  --color-info: #7fb2f7;
+
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+  }
+  button:not(:disabled),
+  [role='button'],
+  label:has(input:not(:disabled)),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  dialog {
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.65);
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-accent);
+    width: 15px;
+    height: 15px;
+  }
+  ::selection {
+    background: rgb(240 185 11 / 0.3);
+  }
+  * {
+    scrollbar-color: var(--color-line-strong) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Masks private keys in the input field, so people nearby cannot read them. */
+@utility masked {
+  -webkit-text-security: disc;
+}
+
+@utility field {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-canvas);
+  padding: 7px 10px;
+  color: var(--color-ink);
+  &::placeholder {
+    color: var(--color-faint);
+  }
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  & th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface);
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--color-dim);
+    padding: 9px 12px;
+    white-space: nowrap;
+    box-shadow: inset 0 -1px 0 var(--color-line);
+  }
+  & td {
+    padding: 8px 12px;
+    border-top: 1px solid var(--color-line);
+    vertical-align: middle;
+  }
+  & tbody tr:first-child td {
+    border-top: 0;
+  }
+  & tbody tr:hover {
+    background: rgb(255 255 255 / 0.025);
+  }
+  & .right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

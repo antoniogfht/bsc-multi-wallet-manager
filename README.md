@@ -1,0 +1,209 @@
+# BSC Multi-Wallet Manager
+
+An open-source app that runs on your own Windows computer and manages many BNB Smart Chain (BSC) wallets: view balances, collect BEP-20 tokens or BNB from many wallets into one, fund gas automatically and sweep the leftover BNB back.
+
+Hướng dẫn tiếng Việt: [docs/vi/getting-started.md](docs/vi/getting-started.md).
+
+> [!IMPORTANT]
+> **Legal notice.** This software is free and open source under the [MIT License](LICENSE). You use it at your own risk. It comes with no warranty of any kind. You are responsible for your private keys, your wallets and every transaction you approve. Please read [DISCLAIMER.md](DISCLAIMER.md) before you use this software with anything of value.
+
+> [!WARNING]
+> **Blockchain transactions cannot be reversed.** The automated tests run on a simulated chain and use no real money, and the source code has not been audited by an independent security firm. Start with `DEMO.bat`, then BSC Testnet, then one wallet with a small amount.
+
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [System requirements](#system-requirements)
+- [Installation and Windows setup](#installation-and-windows-setup)
+- [Using the app](#using-the-app)
+- [Configuration](#configuration)
+- [Security](#security)
+- [Privacy](#privacy)
+- [Known limitations](#known-limitations)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [Contributing](#contributing)
+- [License and disclaimer](#license-and-disclaimer)
+
+## Features
+
+| Area | What it does |
+| --- | --- |
+| Wallets | Import private keys from a text box, TXT or CSV, derive the addresses, find duplicates, label, search, export addresses and balances |
+| Balances | Read BNB and BEP-20 balances on-chain through Multicall3, per token or per wallet, with reference prices in USD |
+| Token discovery | Find tokens held by a wallet through public data sources or your own API keys. Every balance, name and decimal count is read again on-chain |
+| Batch transfers | Send BNB or one BEP-20 token from many wallets to one destination: full balance, fixed amount, or only wallets above a minimum |
+| Gas funding | A separate *Master Gas Wallet* sends each source wallet only the BNB it is missing |
+| BNB sweep | Returns the leftover BNB to the Master Gas Wallet, normally leaving the source wallet at exactly 0 |
+| Monitoring | Tracks every transaction by hash, keeps a history with BscScan links, exports CSV and Excel |
+| Recovery | After a crash or a power cut, checks the blockchain first and continues only when you click **Resume** |
+| Languages | English (default) and Vietnamese |
+
+The app works with BSC Mainnet (chain ID 56) and BSC Testnet (chain ID 97).
+
+## How it works
+
+```text
+Browser tab  ──HTTP on 127.0.0.1──▶  Node.js process  ──HTTPS──▶  BSC RPC endpoints
+(React)                              (Fastify)        ──HTTPS──▶  token and price data sources
+                                         │
+                                         ├─ RAM: private keys, used only to sign
+                                         └─ data/app.db: addresses, balances, history,
+                                            and an encrypted vault if you create one
+```
+
+There is no hosted backend and no user account. The server listens on `127.0.0.1` only.
+
+| Part | Choice | Reason |
+| --- | --- | --- |
+| Backend | Node.js, TypeScript, Fastify | Node.js 24+ runs TypeScript directly, no build step |
+| Blockchain | viem, @noble/curves | Strict types, BigInt throughout |
+| Database | SQLite built into Node.js (`node:sqlite`) | No native module to compile on Windows |
+| Interface | React, Vite, Tailwind CSS, Lucide icons | Few dependencies in an app that holds private keys |
+| Transactions | Legacy (type 0) with chain ID | The fee paid equals the fee calculated, so a sweep can end at exactly 0 |
+| Tests | Vitest, Anvil | Integration tests run against a real EVM on your computer |
+
+## System requirements
+
+- Windows 11. Other systems have not been tested: the start scripts are `.bat` files and the test node is the Windows build.
+- [Node.js](https://nodejs.org) 24 or later. Development and tests use Node.js 26.
+- Google Chrome is recommended. Without it, the default browser is opened.
+- Internet access for the first installation, for RPC calls and for token data.
+
+## Installation and Windows setup
+
+1. Install Node.js 24 or later from [nodejs.org](https://nodejs.org), or run this command in Terminal:
+
+   ```powershell
+   winget install OpenJS.NodeJS.LTS
+   ```
+
+2. Get the source code:
+
+   ```powershell
+   git clone https://github.com/antoniogfht/bsc-multi-wallet-manager.git
+   ```
+
+   Without Git, use **Code → Download ZIP** on the GitHub page and unpack it. If Windows shows a SmartScreen warning for the `.bat` files, read them first: each is a short text file that starts Node.js.
+
+3. Run the app:
+
+| Task | How |
+| --- | --- |
+| Open the app | Double-click `START.bat`. The browser opens `http://localhost:3000` |
+| Close the app | Double-click `STOP.bat` |
+| Try it without real money | Double-click `DEMO.bat`. The address is `http://localhost:3100` |
+
+The first start installs the libraries pinned in `package-lock.json` and builds the interface, which takes about a minute. If port 3000 is in use, the app tries 3001, 3002 and so on. Closing the browser tab does **not** stop the app. Use `STOP.bat`.
+
+## Using the app
+
+1. **Try the demo.** `DEMO.bat` starts a simulated chain on your computer and prints sample wallets, a Master Gas Wallet and a destination address. Press Ctrl+C to stop it. The demo data is then deleted.
+2. **Choose a network** in **Settings → Network and RPC**. The app starts on BSC Mainnet.
+3. **Import wallets** on the Wallets page and compare the addresses with your own records. See [Import wallets](docs/import-wallets.md).
+4. **Scan balances and tokens** on the Token portfolio page. See [RPC setup and finding tokens](docs/rpc-and-tokens.md).
+5. **Set the Master Gas Wallet** on the Gas Manager page. Use a separate wallet with only enough BNB for gas. See [Gas funding and BNB sweep](docs/gas-funding-and-sweep.md).
+6. **Transfer** on the Batch transfer page: choose the asset, the source wallets and the destination, check the preview, then type the last 6 characters of the destination to confirm. See [Batch transfer](docs/batch-transfer.md).
+
+Private keys stay in RAM by default and are gone when the app closes. To keep the same wallets for next time, create an **encrypted vault** in **Settings → Security**.
+
+Click **Language** (EN / VI) below Settings to switch between English and Vietnamese at any time. CSV and Excel exports use the selected language.
+
+## Configuration
+
+Everything can be changed in the app. If you prefer a file, copy `.env.example` to `.env`, edit it and restart:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `3000` | Port of the interface |
+| `DATA_DIR` | `data` | Data folder, relative to the app folder |
+| `BSC_RPC_URLS`, `BSC_TESTNET_RPC_URLS` | empty | Your own RPC URLs, separated by commas |
+| `BINPLORER_API_KEY`, `MORALIS_API_KEY`, `ANKR_API_KEY`, `NODEREAL_API_KEY` | empty | Optional API keys for token discovery |
+| `CHROME_INCOGNITO` | `0` | `1` opens an incognito window, where extensions are off by default |
+| `NO_BROWSER` | `0` | `1` stops the app from opening a browser |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+
+Values entered in the app take priority. `.env` is a plain text file: API keys stored there are **not** encrypted, and you must never put a private key in it.
+
+**RPC.** The app includes public RPC endpoints and switches to another one when one fails. For hundreds of wallets, add your own in **Settings → Network and RPC**. Every endpoint must return the expected chain ID before it is used. Details: [RPC setup and finding tokens](docs/rpc-and-tokens.md).
+
+## Security
+
+- Private keys are used only to sign, inside the local Node.js process. They are not sent to an RPC endpoint, a data provider or the project's maintainers.
+- Nothing about your keys is written to disk unless you create the encrypted vault (AES-256-GCM, key derived from your password with scrypt).
+- The API accepts requests only from its own page on `localhost` and needs a random session token.
+- Every batch needs a preview and a separate confirmation. Signed transactions are saved before they are broadcast, so a crash does not lead to a second transfer.
+
+These measures reduce risk. They do not remove it: malware running on your computer can defeat them. Read [SECURITY.md](SECURITY.md) for the security model, the remaining risks and how to report a vulnerability.
+
+## Privacy
+
+The project collects no data and has no analytics. To work, the app does contact third parties: RPC endpoints receive your wallet addresses and signed transactions, and token data sources receive wallet addresses unless you turn them off. All of them can see your IP address. [PRIVACY.md](PRIVACY.md) lists every service and what it receives.
+
+## Known limitations
+
+- **Private keys only.** Seed phrases and hardware wallets are not supported.
+- **No fee bump or replacement.** A transaction that stays unconfirmed is kept as Pending and tracked in the background.
+- **One batch at a time.** Within a batch, several wallets run in parallel.
+- **Fee-on-transfer tokens:** the destination receives less than was sent. The app reports the received amount after the transfer, not in the preview.
+- **Free token discovery has a quota** of 100 wallets per hour and 100 tokens per wallet. The app tells you when it is reached. The shared public key of this source is meant for light use, so use your own key for regular work.
+- **Your own API keys:** the code for Binplorer, Moralis, Ankr and NodeReal keys follows their documentation and is tested with simulated responses only.
+- **USD prices** are for reference. Tokens without a price show "—" and are not included in totals.
+- **Windows only** at the moment, see [System requirements](#system-requirements).
+
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| START.bat says Node.js is missing | Follow the instructions on the screen, **close the window**, then run it again |
+| START.bat says the app is running but does not respond | Run `STOP.bat`, then `START.bat` |
+| Installing the libraries fails | Check the Internet connection, run `STOP.bat`, then `START.bat` again |
+| A batch shows "Interrupted" | Unlock or import the wallets again, open the batch and click **Resume** |
+| Every RPC reports an error | Settings → Network and RPC → Check again, or add your own RPC |
+| "The network gas price … is above your limit" | Wait for gas to drop, or raise the limit in Gas Manager |
+| The page on port 3000 belongs to another project | Another program used this address before. Close it, then reload the page with Ctrl+F5 |
+
+The log is in `logs/app.log` (previous run: `logs/app.previous.log`). Private keys are filtered out of it, but it can contain wallet addresses. Check it before you share it.
+
+**Backup:** close the app and copy the `data` folder. This does not replace your own copy of the private keys. A forgotten vault password cannot be recovered.
+
+## Development
+
+```powershell
+npm ci                 # install the pinned versions
+npm run check          # type check, lint, all tests, build
+npm run test:fork      # full flow with the real USDT and CAKE contracts on a local fork of BSC Mainnet
+npm run test:live      # only READS data from BSC Mainnet and Testnet
+npm run dev:server     # backend with automatic reload
+npm run dev:web        # frontend with automatic reload
+```
+
+No test sends a transaction to a public network or needs a real private key.
+
+```text
+server/        Backend: API, keys, RPC, token scan, transaction engine
+  core/engine.ts    Fund gas → transfer → sweep, recovery after a crash
+  core/planner.ts   Preview and checks before a transfer
+  core/gas.ts       Gas formulas, BigInt only
+  core/vault.ts     Holds and encrypts private keys
+  core/rpc.ts       Several RPCs, failover, rate limits
+web/           Frontend
+shared/        Shared types, Vietnamese translation of server messages
+test/          Unit tests, integration tests, test contracts
+scripts/       Start, stop, demo, checks against real data
+docs/          User guides (Vietnamese versions in docs/vi)
+data/          Your data, created when the app runs, ignored by Git
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report security problems privately, as described in [SECURITY.md](SECURITY.md). **Never post a private key, seed phrase or password in an issue.**
+
+## License and disclaimer
+
+Released under the [MIT License](LICENSE). Third-party components and data sources are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Use of this software is subject to the risks described in [DISCLAIMER.md](DISCLAIMER.md). Nothing in this repository is financial, investment, legal or tax advice.
+
+BNB Smart Chain, BscScan, Binance, PancakeSwap and other names belong to their owners. This project is independent and is not affiliated with or endorsed by them.

@@ -1,0 +1,455 @@
+/** Wires the parts of the app together. Separate from HTTP, so tests can call it directly. */
+
+import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
+import { getAddress } from 'viem';
+import type {
+  Address,
+  AppState,
+  ChainId,
+  ImportResult,
+  IndexerName,
+  NetworkStatus,
+  SecretStatus,
+  Settings,
+} from '../shared/types.ts';
+import { APP_VERSION } from './config.ts';
+import type { Config } from './config.ts';
+import { ChainClient } from './core/chain.ts';
+import { openDb } from './core/db.ts';
+import type { Db } from './core/db.ts';
+import { Engine } from './core/engine.ts';
+import { AppError, errorMessage } from './core/errors.ts';
+import type { FetchLike } from './core/indexers.ts';
+import { JobStore } from './core/jobStore.ts';
+import { isPublicTestAddress, isWeakKey, MAX_IMPORT_LINES, parseKeyList, wipeParsed } from './core/keyImport.ts';
+import { log } from './core/logger.ts';
+import { buildNetworks, toNetworkInfo } from './core/networks.ts';
+import type { NetworkDef } from './core/networks.ts';
+import { Planner, PUBLIC_MASTER_REASON } from './core/planner.ts';
+import { PortfolioService } from './core/portfolio.ts';
+import { assertRpcUrl, RpcPool } from './core/rpc.ts';
+import { SettingsStore } from './core/settings.ts';
+import { Vault } from './core/vault.ts';
+import type { VaultOptions } from './core/vault.ts';
+import { sleep } from './core/sync.ts';
+import type { QuotaWindow } from './core/sync.ts';
+import { usdMicros } from './core/units.ts';
+
+const INDEXER_NAMES: readonly IndexerName[] = ['moralis', 'ankr', 'nodereal', 'binplorer'];
+
+export interface ServiceOptions {
+  dbPath?: string;
+  vault?: VaultOptions;
+  fetchFn?: FetchLike;
+  pollMs?: number;
+  openQuota?: readonly QuotaWindow[];
+  limitPauseMs?: number;
+}
+
+export class Services {
+  readonly db: Db;
+  readonly vault: Vault;
+  readonly settings: SettingsStore;
+  readonly portfolio: PortfolioService;
+  readonly store: JobStore;
+  readonly planner: Planner;
+  readonly engine: Engine;
+  readonly networks: Map<ChainId, NetworkDef>;
+  /** Process identity and CSRF token, new on every start. */
+  readonly instanceId = randomBytes(12).toString('hex');
+  readonly csrfToken = randomBytes(32).toString('base64url');
+
+  readonly #config: Config;
+  readonly #chains = new Map<ChainId, ChainClient>();
+  #networkStatus: NetworkStatus = { connected: false, blockNumber: null, gasPrice: null, checkedAt: null, endpoints: [] };
+  #probing: Promise<void> | null = null;
+  #lastActivity = Date.now();
+  #timers: NodeJS.Timeout[] = [];
+
+  constructor(config: Config, options: ServiceOptions = {}) {
+    this.#config = config;
+    this.networks = buildNetworks(config.localRpcUrl);
+    this.db = openDb(options.dbPath ?? join(config.dataDir, 'app.db'));
+    this.vault = new Vault(this.db, options.vault);
+    this.settings = new SettingsStore(this.db, new Set(this.networks.keys()));
+    const chain = (id: ChainId): ChainClient => this.chain(id);
+    const hasKey = (a: Address): boolean => this.vault.has(a);
+    this.portfolio = new PortfolioService({
+      db: this.db,
+      chain,
+      defaultTokens: (id) => this.network(id).defaultTokens,
+      apiKey: (name) => this.#apiKey(name),
+      discovery: () => this.settings.get().discovery,
+      hasKey,
+      masterAddress: () => this.settings.masterAddress(),
+      ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
+      ...(options.openQuota ? { openQuota: options.openQuota } : {}),
+      ...(options.limitPauseMs === undefined ? {} : { limitPauseMs: options.limitPauseMs }),
+    });
+    this.store = new JobStore(this.db, (id) => this.networks.get(id)?.explorer ?? null);
+    this.planner = new Planner({
+      store: this.store,
+      portfolio: this.portfolio,
+      settings: this.settings,
+      chain,
+      hasKey,
+      isPublicKey: (a) => this.#isPublicKey(a),
+    });
+    this.engine = new Engine({
+      store: this.store,
+      vault: this.vault,
+      settings: this.settings,
+      portfolio: this.portfolio,
+      chain,
+      ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
+    });
+  }
+
+  startBackground(): void {
+    this.engine.recover();
+    this.engine.startWatcher();
+    void this.engine.reconcile().catch((err: unknown) => log.warn(errorMessage(err)));
+    void this.probeNetwork();
+    const every = (ms: number, fn: () => void): void => {
+      const t = setInterval(fn, ms);
+      t.unref();
+      this.#timers.push(t);
+    };
+    every(20_000, () => void this.probeNetwork());
+    every(2_000, () => this.#autoLockTick());
+    every(2_000, () => this.#autoRefreshTick());
+  }
+
+  /** Refreshes balances periodically. Never while a batch is running, to leave the RPC quota to it. */
+  #autoRefreshTick(): void {
+    const seconds = this.settings.get().refresh.autoRefreshSec;
+    const { running, finishedAt } = this.portfolio.scanState;
+    if (seconds === 0 || running || this.engine.activeJobId) return;
+    if (Date.now() - (finishedAt ?? 0) < seconds * 1000 || this.portfolio.walletAddresses().length === 0) return;
+    void this.portfolio.scan(this.chainId, { discover: false }).catch((err: unknown) => log.warn(errorMessage(err)));
+  }
+
+  async close(): Promise<void> {
+    this.#timers.forEach(clearInterval);
+    this.#timers = [];
+    this.engine.stopWatcher();
+    await this.#pauseEngine();
+    this.vault.lock();
+    for (const c of this.#chains.values()) c.pool.abort();
+    await this.portfolio.stop();
+    await this.engine.watcherIdle();
+    await this.#probing;
+    this.db.close();
+  }
+
+  // ---------- Network ----------
+
+  get chainId(): ChainId {
+    return this.settings.get().activeChainId;
+  }
+
+  network(id: ChainId): NetworkDef {
+    const n = this.networks.get(id);
+    if (!n) throw new AppError('BAD_NETWORK', `Network ${id} is not supported`);
+    return n;
+  }
+
+  chain(id: ChainId): ChainClient {
+    let client = this.#chains.get(id);
+    if (!client) {
+      const { rpc } = this.settings.get();
+      const custom = this.customRpcs(id).urls;
+      const defaults = rpc.useDefaultRpcs || custom.length === 0 ? this.network(id).defaultRpcs : [];
+      const urls = [
+        ...custom.map((url) => ({ url, custom: true })),
+        ...defaults.filter((u) => !custom.includes(u)).map((url) => ({ url, custom: false })),
+      ];
+      client = new ChainClient(
+        new RpcPool({ chainId: id, urls, timeoutMs: rpc.timeoutMs, requestsPerSecond: rpc.requestsPerSecond }),
+      );
+      this.#chains.set(id, client);
+    }
+    return client;
+  }
+
+  customRpcs(id: ChainId): { urls: string[]; source: SecretStatus['customRpcSource'] } {
+    const stored = this.vault.getSecret(`rpc:${id}`);
+    if (stored) return { urls: JSON.parse(stored) as string[], source: this.vault.encrypted ? 'vault' : 'memory' };
+    const env = id === 56 || id === 97 ? this.#config.envRpcUrls[id] : [];
+    const valid = env.flatMap((u) => {
+      try {
+        return [assertRpcUrl(u)];
+      } catch (err) {
+        log.warn(`Skipped an RPC URL from .env: ${errorMessage(err)}`);
+        return [];
+      }
+    });
+    return { urls: valid, source: valid.length > 0 ? 'env' : null };
+  }
+
+  setCustomRpcs(id: ChainId, urls: string[]): void {
+    this.#assertIdle('change the RPC');
+    const clean = [...new Set(urls.map(assertRpcUrl))];
+    this.vault.setSecret(`rpc:${id}`, clean.length > 0 ? JSON.stringify(clean) : null);
+    this.resetChains();
+  }
+
+  setApiKey(name: IndexerName, value: string | null): void {
+    this.vault.setSecret(`indexer:${name}`, value?.trim() || null);
+  }
+
+  resetChains(): void {
+    this.#chains.clear();
+    this.#networkStatus = { connected: false, blockNumber: null, gasPrice: null, checkedAt: null, endpoints: [] };
+    void this.probeNetwork();
+  }
+
+  probeNetwork(): Promise<void> {
+    this.#probing ??= this.#probe()
+      .catch((err: unknown) => log.warn(`RPC check failed: ${errorMessage(err)}`))
+      .finally(() => {
+        this.#probing = null;
+      });
+    return this.#probing;
+  }
+
+  async #probe(): Promise<void> {
+    for (;;) {
+      const id = this.chainId;
+      const chain = this.chain(id);
+      const { endpoints, blockNumber } = await chain.pool.probe();
+      let gasPrice: bigint | null = null;
+      if (blockNumber !== null) gasPrice = await chain.gasPrice().catch(() => null);
+      // The network or the RPC list changed during the check: this result is out of date, check again.
+      if (id !== this.chainId || chain !== this.chain(id)) continue;
+      this.#networkStatus = {
+        connected: blockNumber !== null,
+        blockNumber: blockNumber?.toString() ?? null,
+        gasPrice: gasPrice?.toString() ?? null,
+        checkedAt: Date.now(),
+        endpoints,
+      };
+      return;
+    }
+  }
+
+  // ---------- Settings ----------
+
+  updateSettings(next: unknown): Settings {
+    const before = this.settings.get();
+    const requested = (next as Partial<Settings> | null)?.activeChainId;
+    if (requested !== undefined && !this.networks.has(requested)) {
+      throw new AppError('BAD_NETWORK', 'This network is not supported');
+    }
+    if (this.engine.activeJobId) this.#assertIdle('change settings');
+    const after = this.settings.set(next);
+    if (
+      before.activeChainId !== after.activeChainId ||
+      JSON.stringify(before.rpc) !== JSON.stringify(after.rpc)
+    ) {
+      this.resetChains();
+    }
+    return after;
+  }
+
+  // ---------- Wallets and keys ----------
+
+  importWallets(text: string, dryRun: boolean): ImportResult {
+    if (text.split('\n').length > MAX_IMPORT_LINES) {
+      throw new AppError('TOO_MANY', `You can import at most ${MAX_IMPORT_LINES} lines at a time`);
+    }
+    if (this.vault.locked) throw new AppError('VAULT_LOCKED', 'Unlock the vault before importing', 423);
+    const parsed = parseKeyList(text, { allowPublicTestKeys: this.network(this.chainId).isTest });
+    const result: ImportResult = {
+      dryRun,
+      added: [],
+      reattached: [],
+      duplicates: [...parsed.duplicates],
+      errors: parsed.errors,
+      persisted: this.vault.encrypted,
+    };
+    const fresh = parsed.keys.filter((k) => {
+      const listed = this.portfolio.hasWallet(k.address);
+      if (listed && this.vault.has(k.address)) {
+        result.duplicates.push(k.address);
+        k.key.fill(0);
+        return false;
+      }
+      (listed ? result.reattached : result.added).push(k.address);
+      return true;
+    });
+    if (dryRun) {
+      wipeParsed(fresh);
+      return result;
+    }
+    const added = new Set(result.added);
+    this.vault.addKeys(fresh.map((k) => ({ address: k.address, key: k.key })));
+    this.portfolio.addWallets(fresh.filter((k) => added.has(k.address)).map((k) => ({ address: k.address, label: k.label })));
+    return result;
+  }
+
+  removeWallets(addresses: Address[]): void {
+    this.#assertIdle('delete wallets');
+    const master = this.settings.masterAddress();
+    this.portfolio.removeWallets(addresses);
+    // The Master Gas Wallet still needs its key to fund gas, even if it is no longer in the source wallet list.
+    this.vault.removeKeys(addresses.filter((a) => a !== master));
+  }
+
+  /** Sets the Master Gas Wallet from a new private key or from a listed wallet whose key is loaded. */
+  setMaster(input: { privateKey?: string; address?: string }): Address {
+    this.#assertIdle('change the Master Gas Wallet');
+    let address: Address;
+    if (input.privateKey) {
+      const parsed = parseKeyList(input.privateKey, { allowPublicTestKeys: this.network(this.chainId).isTest });
+      const [only] = parsed.keys;
+      if (!only || parsed.keys.length !== 1 || parsed.errors.length > 0) {
+        wipeParsed(parsed.keys);
+        throw new AppError('BAD_KEY', parsed.errors[0]?.message ?? 'Enter exactly one private key');
+      }
+      address = only.address;
+      this.vault.addKeys([{ address, key: only.key }]);
+    } else {
+      address = getAddress(input.address ?? '');
+      if (!this.vault.has(address)) throw new AppError('KEY_MISSING', 'This wallet has no private key in memory', 423);
+    }
+    if (!this.network(this.chainId).isTest && this.#isPublicKey(address)) throw new AppError('PUBLIC_KEY', PUBLIC_MASTER_REASON);
+    this.#dropMasterKeyIfUnlisted(address);
+    this.settings.setMasterAddress(address);
+    return address;
+  }
+
+  #isPublicKey(address: Address): boolean {
+    return isPublicTestAddress(address) || (this.vault.has(address) && this.vault.withKey(address, isWeakKey));
+  }
+
+  clearMaster(): void {
+    this.#assertIdle('remove the Master Gas Wallet');
+    this.#dropMasterKeyIfUnlisted(null);
+    this.settings.setMasterAddress(null);
+  }
+
+  #dropMasterKeyIfUnlisted(next: Address | null): void {
+    const previous = this.settings.masterAddress();
+    if (previous && previous !== next && !this.portfolio.hasWallet(previous)) this.vault.removeKeys([previous]);
+  }
+
+  /** Locks the wallets: stops the running batch at a safe point, then removes the keys from RAM. */
+  async lock(force: boolean): Promise<void> {
+    if (this.engine.activeJobId && !force) {
+      throw new AppError('JOB_RUNNING', 'A batch is running. Locking the wallets will pause it.', 409);
+    }
+    const cut = await this.#pauseEngine();
+    this.vault.lock();
+    // The user's own RPC URLs are in the encrypted vault, so fall back to the public RPCs.
+    if (cut || this.vault.encrypted) this.resetChains();
+  }
+
+  /** Waits up to 3 seconds for the engine to stop, then cuts the network. Returns true if it had to be cut. */
+  async #pauseEngine(): Promise<boolean> {
+    const paused = this.engine.pause().then(() => true);
+    if (await Promise.race([paused, sleep(3000).then(() => false)])) return false;
+    for (const c of this.#chains.values()) c.pool.abort();
+    await paused;
+    return true;
+  }
+
+  async unlock(password: string): Promise<number> {
+    const count = await this.vault.unlock(password);
+    this.touch();
+    this.resetChains();
+    return count;
+  }
+
+  touch(): void {
+    this.#lastActivity = Date.now();
+  }
+
+  autoLockAt(): number {
+    return this.#lastActivity + this.settings.get().security.autoLockMinutes * 60_000;
+  }
+
+  #autoLockTick(): void {
+    // Never lock in the middle of a batch: funded BNB would be stuck in the source wallets. Count again after it ends.
+    if (this.engine.activeJobId) {
+      this.touch();
+      return;
+    }
+    // An open vault keeps its decryption key and the API keys in RAM even when there are no wallets yet.
+    const open = this.vault.encrypted && !this.vault.locked;
+    if ((this.vault.size === 0 && !open) || Date.now() < this.autoLockAt()) return;
+    log.info('Wallets locked automatically after inactivity');
+    void this.lock(false).catch((err: unknown) => log.warn(errorMessage(err)));
+  }
+
+  #assertIdle(action: string): void {
+    if (this.engine.activeJobId) {
+      throw new AppError('JOB_RUNNING', `You cannot ${action} while a batch is running`, 409);
+    }
+  }
+
+  // ---------- State ----------
+
+  #apiKey(name: IndexerName): string | null {
+    return this.vault.getSecret(`indexer:${name}`) ?? this.#config.envApiKeys[name];
+  }
+
+  secretStatus(): SecretStatus {
+    const own = this.vault.encrypted ? 'vault' : 'memory';
+    const rpc = this.customRpcs(this.chainId);
+    return {
+      indexers: Object.fromEntries(
+        INDEXER_NAMES.map((n) => {
+          const source = this.vault.getSecret(`indexer:${n}`) ? own : this.#config.envApiKeys[n] ? 'env' : null;
+          return [n, { configured: source !== null, source }];
+        }),
+      ) as SecretStatus['indexers'],
+      customRpcCount: rpc.urls.length,
+      customRpcSource: rpc.source,
+    };
+  }
+
+  state(): AppState {
+    const id = this.chainId;
+    const network = this.network(id);
+    const master = this.settings.masterAddress();
+    const portfolio = this.portfolio.portfolio(id);
+    const held = portfolio.tokens.filter((t) => !t.hidden && t.holders.length > 0);
+    const priced = held.filter((t) => t.totalUsdMicros !== null);
+    const masterBalance = master ? this.portfolio.cachedBalance(id, master) : null;
+    const txs = this.store.countTxs(id);
+    const bnb = BigInt(portfolio.nativeTotal);
+    return {
+      version: APP_VERSION,
+      networks: [...this.networks.values()].map(toNetworkInfo),
+      network: toNetworkInfo(network),
+      networkStatus: this.#networkStatus,
+      vault: this.vault.status(this.engine.activeJobId ? null : this.autoLockAt()),
+      settings: this.settings.get(),
+      secrets: this.secretStatus(),
+      master: master
+        ? {
+            address: master,
+            hasKey: this.vault.has(master),
+            bnb: masterBalance?.amount ?? null,
+            updatedAt: masterBalance?.updatedAt ?? null,
+          }
+        : null,
+      scan: this.portfolio.scanState,
+      activeJobId: this.engine.activeJobId,
+      interruptedJobIds: this.store.jobIdsByStatus('interrupted'),
+      dashboard: {
+        walletCount: this.portfolio.walletAddresses().length,
+        totalBnb: bnb.toString(),
+        bnbPriceUsd: portfolio.nativePriceUsd,
+        bnbUsdMicros: portfolio.nativePriceUsd ? usdMicros(bnb, 18, portfolio.nativePriceUsd).toString() : null,
+        tokenUsdMicros:
+          priced.length > 0 ? priced.reduce((s, t) => s + BigInt(t.totalUsdMicros ?? '0'), 0n).toString() : null,
+        tokenTypes: held.length,
+        pendingTxs: txs.pending,
+        failedTxs: txs.failed,
+      },
+    };
+  }
+}

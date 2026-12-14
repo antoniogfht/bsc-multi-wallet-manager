@@ -1,0 +1,79 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# User data: addresses, history, encrypted vaults
+data/
+data-demo/
+backups/
+exports/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+wallets.csv
+portfolio.csv
+portfolio.xlsx
+transactions.csv
+source-wallets*.txt
+source-wallets*.csv
+master-gas-wallet*.txt
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.local
+.npmrc.local
+
+# Private keys, keystores, certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.keystore
+*.jks
+keystore/
+keystores/
+UTC--*
+*private-key*
+*private_key*
+*privatekey*
+*mnemonic*
+*seed-phrase*
+*seed_phrase*
+credentials*.json
+secrets/
+secrets.*
+
+# Logs, cache and temporary files
+logs/
+*.log
+.cache/
+.vite/
+.eslintcache
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Operating system and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# Local settings of AI assistants
+.claude/
+.cursor/
+.aider*
+CLAUDE.local.md
