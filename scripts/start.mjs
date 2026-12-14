@@ -2,9 +2,9 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { isAlive, ownsProcess, readRuntime, ROOT, sleep } from './common.mjs';
+import { interfaceIsCurrent, isAlive, ownsProcess, readRuntime, recordInterfaceBuild, ROOT, sleep } from './common.mjs';
 
 const MIN_NODE = 24;
 const demo = process.argv.includes('--demo');
@@ -29,19 +29,11 @@ function installDependencies() {
   writeFileSync(stamp, hash);
 }
 
-function newest(path) {
-  if (!existsSync(path)) return 0;
-  const s = statSync(path);
-  if (!s.isDirectory()) return s.mtimeMs;
-  return Math.max(0, ...readdirSync(path).map((f) => newest(join(path, f))));
-}
-
 function buildWeb() {
-  const built = join(ROOT, 'dist', 'web', 'index.html');
-  const source = Math.max(...['web', 'shared', 'vite.config.ts', 'package-lock.json'].map((p) => newest(join(ROOT, p))));
-  if (existsSync(built) && statSync(built).mtimeMs >= source) return;
+  if (interfaceIsCurrent()) return;
   console.log('Building the interface…');
   if (!run([join('node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn'])) fail('Building the interface failed.');
+  recordInterfaceBuild();
 }
 
 /** Chrome registers itself in App Paths, whether it was installed for one user or for the whole computer. */

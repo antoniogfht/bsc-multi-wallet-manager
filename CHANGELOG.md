@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `START.bat` compares the content of the source files instead of their dates. Before, an update copied from a ZIP file could keep the old interface running on the new server.
+
 ## [1.0.0] - 2026-12-14
 
 First public version of the source code.
