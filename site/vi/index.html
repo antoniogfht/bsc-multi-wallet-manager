@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- No scripts, forms or outside resources. A page about private keys should not be able to ask for one. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <title>BSC Multi-Wallet Manager: gom token từ nhiều ví về một ví</title>
+    <meta name="description" content="Ứng dụng Windows miễn phí, mã nguồn mở, quản lý nhiều ví BNB Smart Chain ngay trên máy của bạn: số dư, chuyển hàng loạt, cấp gas và thu hồi BNB." />
+    <link rel="canonical" href="https://antoniogfht.github.io/bsc-multi-wallet-manager/vi/" />
+    <link rel="alternate" hreflang="en" href="https://antoniogfht.github.io/bsc-multi-wallet-manager/" />
+    <link rel="alternate" hreflang="vi" href="https://antoniogfht.github.io/bsc-multi-wallet-manager/vi/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="BSC Multi-Wallet Manager" />
+    <meta property="og:description" content="Gom token từ nhiều ví BSC về một ví. Miễn phí, mã nguồn mở, chạy ngay trên máy Windows của bạn." />
+    <meta property="og:url" content="https://antoniogfht.github.io/bsc-multi-wallet-manager/vi/" />
+    <meta property="og:image" content="https://antoniogfht.github.io/bsc-multi-wallet-manager/img/social.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <header class="wrap top">
+      <a class="brand" href="./"><img src="../icon.svg" alt="" width="32" height="32" />BSC Multi-Wallet Manager</a>
+      <nav aria-label="Chính">
+        <a href="#batch">Cách hoạt động</a>
+        <a href="#install">Cài đặt</a>
+        <a href="#risks">Rủi ro</a>
+        <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager">GitHub</a>
+        <a class="lang" href="../" hreflang="en" lang="en">English</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="wrap hero">
+        <h1>Gom token từ nhiều ví BSC về một ví</h1>
+        <p class="lead">Ứng dụng miễn phí, chạy ngay trên máy Windows của bạn. Ứng dụng cấp cho mỗi ví đủ BNB để trả phí gas, chuyển token đi, rồi thu hồi phần BNB còn dư.</p>
+        <div class="actions">
+          <a class="button main" href="https://github.com/antoniogfht/bsc-multi-wallet-manager/archive/refs/heads/main.zip">Tải file ZIP từ GitHub</a>
+          <a class="button" href="https://github.com/antoniogfht/bsc-multi-wallet-manager">Xem mã nguồn</a>
+        </div>
+        <p class="small">Windows 11, Node.js 24 trở lên. Giấy phép MIT. Chưa được đơn vị độc lập kiểm toán.</p>
+      </div>
+
+      <figure class="wrap">
+        <img src="../img/batch-vi.webp" width="1920" height="1200" alt="Một đợt chuyển đã xong trong ứng dụng: 11 trên 11 ví hoàn tất, có đủ bước cấp gas, chuyển token và thu hồi BNB của từng ví." fetchpriority="high" />
+        <figcaption>Một đợt chuyển đã xong ở chế độ demo, trên chuỗi giả lập. DUSD là token thử nghiệm.</figcaption>
+      </figure>
+
+      <section class="wrap" id="batch">
+        <div class="intro">
+          <h2>Một đợt chuyển, xem theo từng ví</h2>
+          <p>Chuyển token BEP-20 phải trả phí bằng BNB, mà ví chỉ chứa token thường không có BNB. Ứng dụng giải quyết việc này bằng một ví riêng chuyên trả phí gas, gọi là Master Gas Wallet.</p>
+        </div>
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th scope="col">Ví nguồn</th>
+              <th scope="col">BNB ban đầu</th>
+              <th scope="col"><span class="step">1</span>BNB được cấp</th>
+              <th scope="col"><span class="step">2</span>DUSD đã chuyển</th>
+              <th scope="col"><span class="step">3</span>BNB thu hồi</th>
+              <th scope="col">BNB còn lại</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">0x02E2…9146</th>
+              <td data-label="BNB ban đầu">0</td>
+              <td data-label="1. BNB được cấp">0.00010471</td>
+              <td data-label="2. DUSD đã chuyển">899.205</td>
+              <td data-label="3. BNB thu hồi">0.00004422</td>
+              <td data-label="BNB còn lại"><span class="zero">0</span></td>
+            </tr>
+            <tr>
+              <th scope="row">0x3f26…6265</th>
+              <td data-label="BNB ban đầu">0</td>
+              <td data-label="1. BNB được cấp">0.00010469</td>
+              <td data-label="2. DUSD đã chuyển">661.806</td>
+              <td data-label="3. BNB thu hồi">0.00004581</td>
+              <td data-label="BNB còn lại"><span class="zero">0</span></td>
+            </tr>
+            <tr>
+              <th scope="row">0x09ef…171D</th>
+              <td data-label="BNB ban đầu">0.00980392</td>
+              <td data-label="1. BNB được cấp"><span class="none">không cần</span></td>
+              <td data-label="2. DUSD đã chuyển">790.556</td>
+              <td data-label="3. BNB thu hồi">0.00972948</td>
+              <td data-label="BNB còn lại"><span class="zero">0</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="small under">Ba trong 11 ví của đợt demo ở trên. BNB ban đầu cộng BNB được cấp, trừ BNB thu hồi, là phí mạng.</p>
+        <ol class="steps">
+          <li>
+            <h3><span class="step">1</span>Cấp gas</h3>
+            <p>Master Gas Wallet chỉ gửi cho mỗi ví đúng phần BNB còn thiếu. Ví đã có đủ thì không cấp.</p>
+          </li>
+          <li>
+            <h3><span class="step">2</span>Chuyển token</h3>
+            <p>Mỗi ví chuyển token tới ví đích: toàn bộ số dư, một số cố định, hoặc chỉ những ví có trên mức tối thiểu.</p>
+          </li>
+          <li>
+            <h3><span class="step">3</span>Thu hồi phần dư</h3>
+            <p>Toàn bộ BNB còn dư về Master Gas Wallet, kể cả BNB ví đã có từ trước. Bạn có thể tắt bước này cho từng đợt.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="wrap split">
+        <div class="stack">
+          <h2>Bạn xem trước mọi thứ rồi mới gửi</h2>
+          <p>Bản xem trước liệt kê từng ví, số lượng, phí và số BNB cần cấp. Ví nào không tham gia được thì ghi rõ lý do.</p>
+          <p>Không có gì được gửi lên blockchain cho tới khi bạn gõ 6 ký tự cuối của địa chỉ đích.</p>
+        </div>
+        <figure>
+          <img src="../img/preview-vi.webp" width="1920" height="1200" loading="lazy" alt="Bản xem trước một đợt chuyển: tổng số lượng, ví đích, chi phí gas và bảng các giao dịch dự kiến." />
+          <figcaption>Bản xem trước của chính đợt đó, trước khi xác nhận.</figcaption>
+        </figure>
+      </section>
+
+      <section class="wrap split">
+        <h2>Các chức năng khác</h2>
+        <dl class="facts">
+          <div>
+            <dt>Import nhiều ví một lần</dt>
+            <dd>Dán private key hoặc mở file TXT, CSV. Ứng dụng tự suy ra địa chỉ và tìm ví trùng.</dd>
+          </div>
+          <div>
+            <dt>Xem chung mọi số dư</dt>
+            <dd>BNB và token BEP-20, xếp theo token hoặc theo ví, kèm giá USD tham khảo.</dd>
+          </div>
+          <div>
+            <dt>Gom cả BNB</dt>
+            <dd>Chuyển BNB từ nhiều ví tới bất kỳ ví đích nào trong một đợt.</dd>
+          </div>
+          <div>
+            <dt>Chạy tiếp sau sự cố</dt>
+            <dd>Ứng dụng kiểm tra blockchain trước và chỉ chạy tiếp khi bạn bấm Tiếp tục, nên giao dịch đã xong không bị gửi lại.</dd>
+          </div>
+          <div>
+            <dt>Lưu lịch sử</dt>
+            <dd>Mọi giao dịch đều có link BscScan, xuất được ra CSV hoặc Excel.</dd>
+          </div>
+          <div>
+            <dt>Có tiếng Anh và tiếng Việt</dt>
+            <dd>Ứng dụng mở bằng tiếng Anh. Bấm EN / VI để đổi bất cứ lúc nào, kể cả khi đang chuyển.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wrap split" id="install">
+        <div class="stack">
+          <h2>Cài đặt trên Windows</h2>
+          <p>Lần chạy đầu ứng dụng tự cài thư viện, mất khoảng một phút.</p>
+          <p>Xem <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/docs/vi/getting-started.md">hướng dẫn chi tiết bằng tiếng Việt</a>.</p>
+        </div>
+        <ol class="numbered">
+          <li>
+            <div>
+              <h3>Cài Node.js 24 trở lên</h3>
+              <p>Tải ở <a href="https://nodejs.org">nodejs.org</a>, hoặc chạy lệnh này trong Terminal:</p>
+              <pre><code>winget install OpenJS.NodeJS.LTS</code></pre>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Tải mã nguồn</h3>
+              <p><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/archive/refs/heads/main.zip">Tải file ZIP</a> rồi giải nén, hoặc dùng Git:</p>
+              <pre><code>git clone https://github.com/antoniogfht/bsc-multi-wallet-manager.git</code></pre>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Dùng thử bằng <code>DEMO.bat</code></h3>
+              <p>File này tạo một chuỗi giả lập trên máy bạn, có sẵn ví mẫu và không có tiền thật. Nếu Windows hiện cảnh báo SmartScreen, hãy mở file <code>.bat</code> bằng Notepad để xem trước. Đó là file văn bản ngắn dùng để chạy Node.js.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Mở ứng dụng bằng <code>START.bat</code></h3>
+              <p>Trình duyệt tự mở <code>http://localhost:3000</code>. Đóng tab không tắt ứng dụng, muốn tắt hãy dùng <code>STOP.bat</code>.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="wrap split" id="risks">
+        <h2>Đọc trước khi dùng tiền thật</h2>
+        <div class="stack">
+          <ul class="plain">
+            <li><strong>Giao dịch không thể đảo ngược.</strong> Bạn tự chịu rủi ro khi dùng, phần mềm không có bảo hành.</li>
+            <li><strong>Mã nguồn chưa được kiểm toán</strong> bởi đơn vị bảo mật độc lập. Các bài test tự động chạy trên chuỗi giả lập.</li>
+            <li><strong>Đây là ví nóng.</strong> Mã độc trên máy bạn có thể vượt qua các lớp bảo vệ của ứng dụng. Tài sản lớn nên để trong ví cứng.</li>
+            <li><strong>Bắt đầu từ số nhỏ.</strong> Dùng demo trước, rồi BSC Testnet, rồi thử một ví với số tiền nhỏ.</li>
+          </ul>
+          <p>Hãy đọc <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/DISCLAIMER.md">tuyên bố miễn trừ</a> và <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/SECURITY.md">mô hình bảo mật</a> (tiếng Anh), cùng <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/docs/vi/getting-started.md#giới-hạn-đã-biết">các giới hạn đã biết</a>.</p>
+        </div>
+      </section>
+
+      <section class="wrap split" id="privacy">
+        <h2>Dữ liệu nào ở lại máy, dữ liệu nào gửi đi</h2>
+        <dl class="facts">
+          <div>
+            <dt>Ở lại máy bạn</dt>
+            <dd>Private key. Khóa nằm trong bộ nhớ và chỉ dùng để ký. Khóa chỉ được ghi ra ổ đĩa khi bạn tự tạo kho mã hóa.</dd>
+          </div>
+          <div>
+            <dt>Gửi ra ngoài</dt>
+            <dd>Địa chỉ ví và giao dịch đã ký được gửi tới các máy chủ của mạng BSC. Các nguồn dữ liệu token cũng nhận địa chỉ ví, trừ khi bạn tắt đi. Tất cả đều thấy địa chỉ IP của bạn.</dd>
+          </div>
+          <div>
+            <dt>Dự án thu thập gì</dt>
+            <dd>Không thu thập gì. Dự án không có máy chủ, không có tài khoản, không theo dõi. Danh sách đầy đủ các dịch vụ nằm trong <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/PRIVACY.md">PRIVACY.md</a> (tiếng Anh).</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wrap split" id="official">
+        <h2>Kiểm tra để chắc là bản thật</h2>
+        <div class="stack">
+          <div class="notice">
+            <p><strong>Ứng dụng này không có bản chạy trên web.</strong> Trang này không có ô nhập, không có mã script, và không bao giờ hỏi private key hay seed phrase. Trang nào hoặc người nào hỏi là đang tìm cách lấy tiền của bạn.</p>
+          </div>
+          <p>Nơi duy nhất phát hành ứng dụng là <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager">github.com/antoniogfht/bsc-multi-wallet-manager</a>. Địa chỉ của trang web này được ghi ở đó, ngay cạnh phần mô tả dự án.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <ul>
+          <li><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/docs/vi/getting-started.md">Tài liệu</a></li>
+          <li><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/issues">Báo lỗi</a></li>
+          <li><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/LICENSE">Giấy phép MIT</a></li>
+          <li><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/CHANGELOG.md">Các thay đổi</a></li>
+        </ul>
+        <p>Nội dung ở đây không phải lời khuyên tài chính, đầu tư, pháp lý hay thuế. BNB Smart Chain, BscScan và các tên khác thuộc về chủ sở hữu của chúng. Dự án này độc lập, không liên kết với họ và không được họ bảo trợ.</p>
+      </div>
+    </footer>
+  </body>
+</html>

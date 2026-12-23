@@ -2,6 +2,8 @@
 
 An open-source app that runs on your own Windows computer and manages many BNB Smart Chain (BSC) wallets: view balances, collect BEP-20 tokens or BNB from many wallets into one, fund gas automatically and sweep the leftover BNB back.
 
+Website: <https://antoniogfht.github.io/bsc-multi-wallet-manager/>. It only describes the app. There is no web version, and the website never asks for a private key.
+
 Hướng dẫn tiếng Việt: [docs/vi/getting-started.md](docs/vi/getting-started.md).
 
 > [!IMPORTANT]
@@ -193,6 +195,7 @@ shared/        Shared types, Vietnamese translation of server messages
 test/          Unit tests, integration tests, test contracts
 scripts/       Start, stop, demo, checks against real data
 docs/          User guides (Vietnamese versions in docs/vi)
+site/          Project website: plain HTML and CSS, published on GitHub Pages
 data/          Your data, created when the app runs, ignored by Git
 ```
 

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Project website in English and Vietnamese, in the `site` folder.
+
 ### Fixed
 
 - `START.bat` compares the content of the source files instead of their dates. Before, an update copied from a ZIP file could keep the old interface running on the new server.

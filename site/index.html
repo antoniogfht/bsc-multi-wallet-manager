@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- No scripts, forms or outside resources. A page about private keys should not be able to ask for one. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <title>BSC Multi-Wallet Manager: collect tokens from many wallets into one</title>
+    <meta name="description" content="Free, open-source Windows app that manages many BNB Smart Chain wallets on your own computer: balances, batch transfers, gas funding and BNB sweep." />
+    <link rel="canonical" href="https://antoniogfht.github.io/bsc-multi-wallet-manager/" />
+    <link rel="alternate" hreflang="en" href="https://antoniogfht.github.io/bsc-multi-wallet-manager/" />
+    <link rel="alternate" hreflang="vi" href="https://antoniogfht.github.io/bsc-multi-wallet-manager/vi/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="BSC Multi-Wallet Manager" />
+    <meta property="og:description" content="Collect tokens from many BSC wallets into one. Free, open source, runs on your own Windows computer." />
+    <meta property="og:url" content="https://antoniogfht.github.io/bsc-multi-wallet-manager/" />
+    <meta property="og:image" content="https://antoniogfht.github.io/bsc-multi-wallet-manager/img/social.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="wrap top">
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32" />BSC Multi-Wallet Manager</a>
+      <nav aria-label="Main">
+        <a href="#batch">How it works</a>
+        <a href="#install">Install</a>
+        <a href="#risks">Risks</a>
+        <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager">GitHub</a>
+        <a class="lang" href="vi/" hreflang="vi" lang="vi">Tiếng Việt</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="wrap hero">
+        <h1>Collect tokens from many BSC wallets into one</h1>
+        <p class="lead">A free app that runs on your own Windows computer. It gives each wallet the BNB it needs for gas, sends the tokens, then brings the leftover BNB back.</p>
+        <div class="actions">
+          <a class="button main" href="https://github.com/antoniogfht/bsc-multi-wallet-manager/archive/refs/heads/main.zip">Download ZIP from GitHub</a>
+          <a class="button" href="https://github.com/antoniogfht/bsc-multi-wallet-manager">View the source code</a>
+        </div>
+        <p class="small">Windows 11, Node.js 24 or later. MIT License. Not audited by an independent security firm.</p>
+      </div>
+
+      <figure class="wrap">
+        <img src="img/batch-en.webp" width="1920" height="1200" alt="A finished batch in the app: 11 of 11 wallets completed, with the gas funding, token transfer and BNB sweep of each wallet." fetchpriority="high" />
+        <figcaption>A finished batch in demo mode, on a simulated chain. DUSD is a test token.</figcaption>
+      </figure>
+
+      <section class="wrap" id="batch">
+        <div class="intro">
+          <h2>One batch, wallet by wallet</h2>
+          <p>Sending a BEP-20 token costs BNB, and most wallets that only hold tokens have none. The app solves this with one separate wallet that pays for gas, the Master Gas Wallet.</p>
+        </div>
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th scope="col">Source wallet</th>
+              <th scope="col">BNB at the start</th>
+              <th scope="col"><span class="step">1</span>BNB funded</th>
+              <th scope="col"><span class="step">2</span>DUSD sent</th>
+              <th scope="col"><span class="step">3</span>BNB swept back</th>
+              <th scope="col">BNB left</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">0x02E2…9146</th>
+              <td data-label="BNB at the start">0</td>
+              <td data-label="1. BNB funded">0.00010471</td>
+              <td data-label="2. DUSD sent">899.205</td>
+              <td data-label="3. BNB swept back">0.00004422</td>
+              <td data-label="BNB left"><span class="zero">0</span></td>
+            </tr>
+            <tr>
+              <th scope="row">0x3f26…6265</th>
+              <td data-label="BNB at the start">0</td>
+              <td data-label="1. BNB funded">0.00010469</td>
+              <td data-label="2. DUSD sent">661.806</td>
+              <td data-label="3. BNB swept back">0.00004581</td>
+              <td data-label="BNB left"><span class="zero">0</span></td>
+            </tr>
+            <tr>
+              <th scope="row">0x09ef…171D</th>
+              <td data-label="BNB at the start">0.00980392</td>
+              <td data-label="1. BNB funded"><span class="none">not needed</span></td>
+              <td data-label="2. DUSD sent">790.556</td>
+              <td data-label="3. BNB swept back">0.00972948</td>
+              <td data-label="BNB left"><span class="zero">0</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="small under">Three of the 11 wallets from the demo batch above. BNB at the start plus BNB funded, minus BNB swept back, is the network fee.</p>
+        <ol class="steps">
+          <li>
+            <h3><span class="step">1</span>Fund gas</h3>
+            <p>The Master Gas Wallet sends each wallet only the BNB it is missing. Wallets that have enough are not funded.</p>
+          </li>
+          <li>
+            <h3><span class="step">2</span>Send the tokens</h3>
+            <p>Each wallet sends its tokens to the destination: the full balance, a fixed amount, or only from wallets above a minimum.</p>
+          </li>
+          <li>
+            <h3><span class="step">3</span>Sweep the rest</h3>
+            <p>All leftover BNB goes to the Master Gas Wallet, including BNB the wallet already held. You can turn this off for a batch.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="wrap split">
+        <div class="stack">
+          <h2>You see everything before it is sent</h2>
+          <p>The preview lists every wallet, the amount, the fee and the BNB to fund. Wallets that cannot take part are shown with the reason.</p>
+          <p>Nothing goes to the blockchain until you type the last 6 characters of the destination address.</p>
+        </div>
+        <figure>
+          <img src="img/preview-en.webp" width="1920" height="1200" loading="lazy" alt="The preview of a batch: total amount, destination, gas costs and a table of planned transactions." />
+          <figcaption>The preview of the same batch, before confirmation.</figcaption>
+        </figure>
+      </section>
+
+      <section class="wrap split">
+        <h2>What else it does</h2>
+        <dl class="facts">
+          <div>
+            <dt>Imports many wallets at once</dt>
+            <dd>Paste private keys or load a TXT or CSV file. The app derives the addresses and finds duplicates.</dd>
+          </div>
+          <div>
+            <dt>Shows all balances together</dt>
+            <dd>BNB and BEP-20 tokens per token or per wallet, with reference prices in USD.</dd>
+          </div>
+          <div>
+            <dt>Collects BNB too</dt>
+            <dd>Send BNB from many wallets to any destination in a single batch.</dd>
+          </div>
+          <div>
+            <dt>Recovers after a crash</dt>
+            <dd>It checks the blockchain first and continues only when you click Resume, so a finished transfer is not sent again.</dd>
+          </div>
+          <div>
+            <dt>Keeps a history</dt>
+            <dd>Every transaction with a link to BscScan, and export to CSV or Excel.</dd>
+          </div>
+          <div>
+            <dt>Speaks English and Vietnamese</dt>
+            <dd>Switch at any time, even while a batch is running.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wrap split" id="install">
+        <div class="stack">
+          <h2>Install on Windows</h2>
+          <p>The first start installs its libraries and takes about a minute.</p>
+        </div>
+        <ol class="numbered">
+          <li>
+            <div>
+              <h3>Install Node.js 24 or later</h3>
+              <p>Get it from <a href="https://nodejs.org">nodejs.org</a>, or run this in Terminal:</p>
+              <pre><code>winget install OpenJS.NodeJS.LTS</code></pre>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Get the source code</h3>
+              <p><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/archive/refs/heads/main.zip">Download the ZIP</a> and unpack it, or use Git:</p>
+              <pre><code>git clone https://github.com/antoniogfht/bsc-multi-wallet-manager.git</code></pre>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Try the demo with <code>DEMO.bat</code></h3>
+              <p>It starts a simulated chain on your computer with sample wallets and no real money. If Windows shows a SmartScreen warning, open the <code>.bat</code> file in Notepad first. It is a short text file that starts Node.js.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Open the app with <code>START.bat</code></h3>
+              <p>Your browser opens <code>http://localhost:3000</code>. Closing the tab does not stop the app, <code>STOP.bat</code> does.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="wrap split" id="risks">
+        <h2>Read this before you use real money</h2>
+        <div class="stack">
+          <ul class="plain">
+            <li><strong>Transactions cannot be reversed.</strong> You use the app at your own risk, and it comes with no warranty.</li>
+            <li><strong>The code has not been audited</strong> by an independent security firm. The automated tests run on a simulated chain.</li>
+            <li><strong>These are hot wallets.</strong> Malware on your computer can defeat the app's protection. Keep large assets in a hardware wallet.</li>
+            <li><strong>Start small.</strong> Use the demo first, then BSC Testnet, then one wallet with a small amount.</li>
+          </ul>
+          <p>Please read the <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/DISCLAIMER.md">disclaimer</a>, the <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/SECURITY.md">security model</a> and the <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager#known-limitations">known limitations</a>.</p>
+        </div>
+      </section>
+
+      <section class="wrap split" id="privacy">
+        <h2>What stays on your computer, and what does not</h2>
+        <dl class="facts">
+          <div>
+            <dt>Stays</dt>
+            <dd>Your private keys. They are held in memory and used only to sign. They are written to disk only if you create the encrypted vault.</dd>
+          </div>
+          <div>
+            <dt>Leaves</dt>
+            <dd>Wallet addresses and signed transactions go to BSC network nodes. Token data sources also receive addresses, unless you turn them off. All of them can see your IP address.</dd>
+          </div>
+          <div>
+            <dt>What the project collects</dt>
+            <dd>Nothing. There is no server, no account and no analytics. The full list of services is in <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/PRIVACY.md">PRIVACY.md</a>.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wrap split" id="official">
+        <h2>Check that you have the real one</h2>
+        <div class="stack">
+          <div class="notice">
+            <p><strong>This app has no web version.</strong> This website has no input fields and no scripts, and it never asks for a private key or seed phrase. A site or person that does is trying to steal from you.</p>
+          </div>
+          <p>The only source of the app is <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager">github.com/antoniogfht/bsc-multi-wallet-manager</a>. The address of this website is shown there, next to the project description.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <ul>
+          <li><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager#readme">Documentation</a></li>
+          <li><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/issues">Report a problem</a></li>
+          <li><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/LICENSE">MIT License</a></li>
+          <li><a href="https://github.com/antoniogfht/bsc-multi-wallet-manager/blob/main/CHANGELOG.md">Changelog</a></li>
+        </ul>
+        <p>Nothing here is financial, investment, legal or tax advice. BNB Smart Chain, BscScan and other names belong to their owners. This project is independent and is not affiliated with or endorsed by them.</p>
+      </div>
+    </footer>
+  </body>
+</html>
