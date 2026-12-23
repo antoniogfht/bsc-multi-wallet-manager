@@ -72,6 +72,29 @@ export function endpointLabel(url: string): string {
   }
 }
 
+/** Far more than any honest answer: the balances of thousands of tokens take less than 1 MB. */
+const MAX_ANSWER_BYTES = 10 * 1024 * 1024;
+
+/** Reads an answer up to a limit. Without it, an RPC that never stops sending fills the memory until the timeout. */
+async function readAnswer(res: Response): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  const reader = res.body?.getReader();
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_ANSWER_BYTES) {
+      // Not awaited: this server may never confirm that it stopped.
+      reader.cancel().catch(() => undefined);
+      throw new Error('The response is too large');
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 /** Only HTTPS is allowed; plain HTTP is only for a node on this computer. */
 export function assertRpcUrl(raw: string): string {
   let u: URL;
@@ -268,11 +291,12 @@ export class RpcPool {
       signal: AbortSignal.any([AbortSignal.timeout(this.#timeoutMs), this.#abort.signal]),
       redirect: 'error',
     });
-    const body = await res.text();
+    const body = await readAnswer(res);
     ep.latencyMs = Math.round(performance.now() - started);
     let parsed: { result?: unknown; error?: { code?: number; message?: string; data?: unknown } };
     try {
-      parsed = JSON.parse(body) as typeof parsed;
+      // `null` is valid JSON too.
+      parsed = (JSON.parse(body) ?? {}) as typeof parsed;
     } catch {
       throw new Error(`HTTP ${res.status}, the response is not JSON`);
     }

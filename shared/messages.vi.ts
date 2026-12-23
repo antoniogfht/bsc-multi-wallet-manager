@@ -81,6 +81,7 @@ export const SERVER_VI: Record<string, string> = {
   'Use broadcast()': 'Dùng broadcast()',
   'HTTP {0}, the response is not JSON': 'HTTP {0}, phản hồi không phải JSON',
   'HTTP {0}, the response has no result': 'HTTP {0}, phản hồi thiếu result',
+  'The response is too large': 'Phản hồi quá lớn',
   'Unknown RPC error': 'Lỗi RPC không rõ',
 
   // ---------- Tokens and balance scan ----------

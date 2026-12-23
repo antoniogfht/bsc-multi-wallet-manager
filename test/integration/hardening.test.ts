@@ -1,11 +1,15 @@
 /** Regression tests for issues found in the pre-release security review, against a local test chain. */
 
 import { rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../server/app.ts';
 import { AppError } from '../../server/core/errors.ts';
 import type { FetchLike } from '../../server/core/indexers.ts';
+import { RpcPool } from '../../server/core/rpc.ts';
 import { DEFAULT_SETTINGS } from '../../server/core/settings.ts';
 import { Services } from '../../server/services.ts';
 import type { Address } from '../../shared/types.ts';
@@ -278,5 +282,43 @@ describe('publicly known test keys on BNB Smart Chain mainnet (chain ID 56, loca
     expect(shown).not.toContain(key);
     expect(shown).not.toContain(encodeURIComponent(key));
     await s.close();
+  });
+});
+
+describe('an RPC address that is not an honest RPC', () => {
+  let answer: (res: ServerResponse) => void;
+  const server = createServer((_req, res) => answer(res));
+  beforeAll(() => new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready)));
+  afterAll(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const probe = async (): Promise<unknown> => {
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const pool = new RpcPool({ chainId: 56, urls: [{ url, custom: true }], timeoutMs: 10_000, requestsPerSecond: 100 });
+    return (await pool.probe()).endpoints;
+  };
+
+  it('is cut off when it never stops sending', async () => {
+    let sentMb = 0;
+    answer = (res) => {
+      const chunk = Buffer.alloc(1024 * 1024, '0');
+      res.write('{"jsonrpc":"2.0","id":1,"result":"0x');
+      const send = (): void => {
+        while (!res.destroyed && sentMb < 2000) {
+          sentMb++;
+          if (!res.write(chunk)) return void res.once('drain', send);
+        }
+      };
+      send();
+    };
+    expect(await probe()).toMatchObject([{ healthy: false, error: 'The response is too large' }]);
+    // The rest is what the connection had buffered.
+    expect(sentMb).toBeLessThan(100);
+  });
+
+  it('gets a clear error when it answers "null"', async () => {
+    answer = (res) => res.end('null');
+    expect(await probe()).toMatchObject([{ healthy: false, error: 'HTTP 200, the response has no result' }]);
   });
 });

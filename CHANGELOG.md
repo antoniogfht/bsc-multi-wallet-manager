@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Web version for BSC Mainnet: the same app, running completely in the browser, with nothing to install. The data stays in the browser.
 - Project website in English and Vietnamese, in the `site` folder.
 
+### Security
+
+- An RPC that never stops sending is cut off after 10 MB. Before, it could fill the memory of the computer or the browser tab until the request timed out.
+
 ### Fixed
 
 - `START.bat` compares the content of the source files instead of their dates. Before, an update copied from a ZIP file could keep the old interface running on the new server.
