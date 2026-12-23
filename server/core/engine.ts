@@ -31,7 +31,7 @@ import { nativeTransferGas } from './planner.ts';
 import type { PortfolioService } from './portfolio.ts';
 import type { SettingsStore } from './settings.ts';
 import { signLegacyTx } from './signer.ts';
-import { KeyedMutex, mapLimit, sleep } from './sync.ts';
+import { KeyedMutex, mapLimit, repeat, sleep } from './sync.ts';
 import { formatBnb } from './units.ts';
 import type { Vault } from './vault.ts';
 
@@ -230,10 +230,9 @@ export class Engine {
   }
 
   startWatcher(intervalMs = 10_000): void {
-    this.#watcher ??= setInterval(() => {
+    this.#watcher ??= repeat(() => {
       void this.reconcile().catch((err: unknown) => log.warn(`Checking transactions failed: ${errorMessage(err)}`));
     }, intervalMs);
-    this.#watcher.unref();
   }
 
   stopWatcher(): void {

@@ -8,7 +8,6 @@ export const SERVER_VI: Record<string, string> = {
   // ---------- Requests and session ----------
   'Invalid address': 'Địa chỉ không hợp lệ',
   'Invalid request data ({0})': 'Dữ liệu gửi lên không hợp lệ ({0})',
-  'Internal application error': 'Lỗi nội bộ của ứng dụng',
   'Invalid request': 'Yêu cầu không hợp lệ',
   'Error: {0}': 'Lỗi: {0}',
   'Not allowed': 'Không được phép',

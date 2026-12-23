@@ -134,7 +134,7 @@ describe('power cut halfway', () => {
     await new Promise((r) => setTimeout(r, 200));
     const old = rig.services;
     crashDirs.push(dir as unknown as string);
-    rig.rebootFrom(dir as unknown as string, chain.url);
+    await rig.rebootFrom(dir as unknown as string, chain.url);
     await old.close();
   }
 

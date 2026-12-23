@@ -68,6 +68,22 @@ You paste a key → browser tab → http://127.0.0.1 → RAM of the Node.js proc
 
 Signed transactions and wallet addresses go to the Internet. Private keys do not. [PRIVACY.md](PRIVACY.md) lists every service that is contacted.
 
+## The web version
+
+The web version signs in your browser and has no server that receives keys. It has the same transaction checks as the Windows app. These points are different:
+
+| Point | Explanation |
+| --- | --- |
+| You trust the website each time you open it | The code is downloaded again on every visit. Someone who takes over the GitHub or Cloudflare account of the project could publish code that steals keys. The Windows app changes only when you update it |
+| Copies of the website | A fake page looks the same and can take your keys. The only address is `https://bsc-wallet-manager.pages.dev/app/` |
+| Browser extensions | An extension that can read every page can read a key while you paste it. Use a browser profile without extensions |
+| Storage | The database is in the private file storage of the browser, for this website only. It is not encrypted, except for the vault. Clearing the browser data deletes it |
+| Closing the tab | Without a vault, the keys are gone. A running batch stops at once and continues after **Resume**, with the same crash recovery as the Windows app |
+
+Protections: keys stay in the memory of a Web Worker, which scripts of the page cannot read. The Content Security Policy allows scripts only from the website itself and connections only to a fixed list of servers. There are no analytics and no scripts from other websites. Only one tab at a time can use the database, which prevents duplicate nonces.
+
+BSC Mainnet is turned off in the web version while it is being tested.
+
 ## Protections in place
 
 **Keys**

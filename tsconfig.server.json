@@ -4,5 +4,5 @@
     "lib": ["ES2024"],
     "types": ["node"]
   },
-  "include": ["server", "shared", "test", "scripts", "vite.config.ts", "vitest.config.ts"]
+  "include": ["server", "shared", "test", "scripts", "vite.config.ts", "vitest.config.ts", "vitest.web.config.ts"]
 }

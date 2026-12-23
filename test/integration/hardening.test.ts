@@ -125,7 +125,7 @@ describe('transactions', () => {
     await new Promise((r) => setTimeout(r, 200));
     const old = rig.services;
     crashDirs.push(dir as unknown as string);
-    rig.rebootFrom(dir as unknown as string, proxy.url);
+    await rig.rebootFrom(dir as unknown as string, proxy.url);
     await old.close();
     proxy.intercept = () => 'pass';
     expect(await chain.tokenBalance(usdt, dest.address)).toBe(10n * USDT);

@@ -32,6 +32,15 @@ export const testConfig = (rpcUrl: string, over: Partial<Config> = {}): Config =
   ...over,
 });
 
+/** Where the database files are. The test run for the web version replaces it with a model of the browser's file system. */
+export const testDisk = {
+  copy(from: string, to: string): void {
+    for (const f of ['app.db', 'app.db-wal']) if (existsSync(join(from, f))) cpSync(join(from, f), join(to, f));
+  },
+  /** Called before a copied folder is opened. */
+  mount: (_dir: string): Promise<void> => Promise.resolve(),
+};
+
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
 export class Rig {
@@ -140,14 +149,13 @@ export class Rig {
   /** Copies the database files exactly as they are on disk now, like a sudden power cut. */
   snapshotDisk(): string {
     const dir = mkdtempSync(join(tmpdir(), 'bmw-crash-'));
-    for (const f of ['app.db', 'app.db-wal']) {
-      if (existsSync(join(this.dir, f))) cpSync(join(this.dir, f), join(dir, f));
-    }
+    testDisk.copy(this.dir, dir);
     return dir;
   }
 
   /** Opens a new app from a disk snapshot. RAM is empty: keys have to be imported again. */
-  rebootFrom(dir: string, rpcUrl = this.#rpcUrl): void {
+  async rebootFrom(dir: string, rpcUrl = this.#rpcUrl): Promise<void> {
+    await testDisk.mount(dir);
     this.services = new Services(testConfig(rpcUrl), { dbPath: join(dir, 'app.db'), pollMs: 40 });
     this.services.engine.recover();
   }

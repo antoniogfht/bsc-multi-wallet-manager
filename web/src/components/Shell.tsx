@@ -7,6 +7,7 @@ import { gwei } from '../lib/format.ts';
 import { useAction, useNow, useReadyState, useRoute } from '../lib/hooks.ts';
 import { say, setLang, tr, useLang } from '../lib/i18n.ts';
 import type { UiText } from '../lib/i18n.ts';
+import { WEB } from '../lib/version.ts';
 import { Button, cx, Dialog, Notice, ProgressBar, Status } from './ui.tsx';
 
 const NAV: [page: string, label: UiText, icon: LucideIcon][] = [
@@ -123,7 +124,7 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
     <div className="flex min-h-screen">
       <nav aria-label={tr('Main pages')} className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-line bg-surface max-lg:w-15">
         <div className="flex items-center gap-2.5 px-4 py-4">
-          <img src="/icon.svg" alt="" className="size-7" />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-7" />
           <span className="leading-tight font-semibold max-lg:hidden">
             BSC Multi-Wallet
             <br />
@@ -176,6 +177,13 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
           </div>
           <LockButton />
         </div>
+        {WEB && (
+          <p className="border-b border-line px-6 py-2 text-[13px] text-dim">
+            {state.activeJobId
+              ? tr('Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.')
+              : tr('Web version, open for testing on BSC Testnet only. Check that the address bar shows the official address before you enter a private key.')}
+          </p>
+        )}
         {scan.running && (
           <div className="border-b border-line px-6 py-2" role="status">
             <div className="mb-1.5 flex justify-between text-[13px] text-dim">

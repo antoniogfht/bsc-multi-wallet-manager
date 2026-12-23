@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { getAddress } from 'viem';
+import { APP_VERSION } from '../shared/constants.ts';
 import type {
   Address,
   AppState,
@@ -13,7 +14,6 @@ import type {
   SecretStatus,
   Settings,
 } from '../shared/types.ts';
-import { APP_VERSION } from './config.ts';
 import type { Config } from './config.ts';
 import { ChainClient } from './core/chain.ts';
 import { openDb } from './core/db.ts';
@@ -32,7 +32,7 @@ import { assertRpcUrl, RpcPool } from './core/rpc.ts';
 import { SettingsStore } from './core/settings.ts';
 import { Vault } from './core/vault.ts';
 import type { VaultOptions } from './core/vault.ts';
-import { sleep } from './core/sync.ts';
+import { repeat, sleep } from './core/sync.ts';
 import type { QuotaWindow } from './core/sync.ts';
 import { usdMicros } from './core/units.ts';
 
@@ -45,6 +45,8 @@ export interface ServiceOptions {
   pollMs?: number;
   openQuota?: readonly QuotaWindow[];
   limitPauseMs?: number;
+  /** Offers only these networks. Default: all of them. */
+  chains?: readonly ChainId[];
 }
 
 export class Services {
@@ -58,7 +60,7 @@ export class Services {
   readonly networks: Map<ChainId, NetworkDef>;
   /** Process identity and CSRF token, new on every start. */
   readonly instanceId = randomBytes(12).toString('hex');
-  readonly csrfToken = randomBytes(32).toString('base64url');
+  readonly csrfToken = randomBytes(32).toString('hex');
 
   readonly #config: Config;
   readonly #chains = new Map<ChainId, ChainClient>();
@@ -69,7 +71,8 @@ export class Services {
 
   constructor(config: Config, options: ServiceOptions = {}) {
     this.#config = config;
-    this.networks = buildNetworks(config.localRpcUrl);
+    const networks = buildNetworks(config.localRpcUrl);
+    this.networks = new Map([...networks].filter(([id]) => options.chains?.includes(id) ?? true));
     this.db = openDb(options.dbPath ?? join(config.dataDir, 'app.db'));
     this.vault = new Vault(this.db, options.vault);
     this.settings = new SettingsStore(this.db, new Set(this.networks.keys()));
@@ -112,9 +115,7 @@ export class Services {
     void this.engine.reconcile().catch((err: unknown) => log.warn(errorMessage(err)));
     void this.probeNetwork();
     const every = (ms: number, fn: () => void): void => {
-      const t = setInterval(fn, ms);
-      t.unref();
-      this.#timers.push(t);
+      this.#timers.push(repeat(fn, ms));
     };
     every(20_000, () => void this.probeNetwork());
     every(2_000, () => this.#autoLockTick());

@@ -2,6 +2,13 @@
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+/** Repeats `fn` without keeping the process alive. In a browser a timer is a plain number without `unref`. */
+export function repeat(fn: () => void, ms: number): NodeJS.Timeout {
+  const timer = setInterval(fn, ms);
+  (timer as Partial<NodeJS.Timeout>).unref?.();
+  return timer;
+}
+
 /** Runs tasks with the same key (for example the same wallet address) one after another to avoid nonce conflicts. */
 export class KeyedMutex {
   readonly #tails = new Map<string, Promise<void>>();

@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Web version for BSC Testnet: the same app, running completely in the browser, with nothing to install. The data stays in the browser.
 - Project website in English and Vietnamese, in the `site` folder.
 
 ### Fixed

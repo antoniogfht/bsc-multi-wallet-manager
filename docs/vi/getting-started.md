@@ -8,6 +8,17 @@ Dự án không có máy chủ riêng và không thu thập dữ liệu của b�
 
 > **Đọc trước khi dùng tiền thật:** phần mềm miễn phí theo giấy phép MIT, không có bảo hành, bạn tự chịu rủi ro khi dùng. Giao dịch blockchain không thể đảo ngược. Test tự động chỉ chạy trên chuỗi giả lập và mã nguồn chưa được đơn vị độc lập kiểm toán. Hãy làm quen bằng `DEMO.bat`, sau đó thử Testnet, rồi thử 1 ví với số tiền nhỏ.
 
+## Bản web
+
+Mở <https://bsc-wallet-manager.pages.dev/app/>, không cần tải hay cài gì. Bản web đang mở để thử nên **chỉ dùng được BSC Testnet**.
+
+- Đây là địa chỉ duy nhất. Hãy kiểm tra thanh địa chỉ trước khi nhập private key.
+- Private key và dữ liệu nằm trong trình duyệt của bạn, trang web không nhận được. Xóa dữ liệu trình duyệt là mất danh sách ví, lịch sử và kho mã hóa.
+- Mỗi lần chỉ mở được một tab. Giữ tab mở khi đang chuyển. Nếu lỡ đóng, hãy mở lại trang, nạp lại khóa rồi bấm **Resume**.
+- Bản Windows an toàn hơn, vì mã không bị tải lại mỗi lần mở.
+
+Phần dưới đây là cách dùng bản Windows. Giao diện hai bản giống nhau.
+
 ## Bắt đầu
 
 | Việc cần làm | Cách làm |

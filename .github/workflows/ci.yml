@@ -48,5 +48,11 @@ jobs:
       # The integration tests use a simulated chain on the runner. They need no secrets and no real network.
       - name: Integration tests
         run: npm run test:integration
+      - name: Tests of the web version's core
+        run: npm run test:web
       - name: Build
         run: npm run build
+      - name: Build the website and the web version
+        run: npm run build:site
+      - name: Web version in Chrome, on a simulated chain
+        run: npm run test:web:chrome

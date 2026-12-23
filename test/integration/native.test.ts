@@ -176,7 +176,7 @@ describe('collecting BNB when something goes wrong', () => {
     await new Promise((r) => setTimeout(r, 200));
     const old = rig.services;
     crashDirs.push(dir as unknown as string);
-    rig.rebootFrom(dir as unknown as string, chain.url);
+    await rig.rebootFrom(dir as unknown as string, chain.url);
     await old.close();
 
     expect(rig.job(plan.id).status).toBe('interrupted');

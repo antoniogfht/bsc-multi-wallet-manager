@@ -66,7 +66,8 @@ export class SettingsStore {
     this.#db = db;
     this.#current = this.#load();
     if (!availableChains.has(this.#current.activeChainId)) {
-      this.#current = { ...this.#current, activeChainId: 56 };
+      const [first = 56] = availableChains;
+      this.#current = { ...this.#current, activeChainId: first };
     }
   }
 

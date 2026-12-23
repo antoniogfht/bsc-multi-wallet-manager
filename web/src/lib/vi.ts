@@ -66,6 +66,7 @@ export const UI_VI = {
     'Bạn đang dùng phiên tạm nên private key sẽ mất hẳn khỏi ứng dụng. Danh sách địa chỉ vẫn được giữ.',
   'Main pages': 'Trang chính',
   'v{0}, running locally': 'v{0}, chạy local',
+  'v{0}, runs in your browser': 'v{0}, chạy trong trình duyệt',
   'TEST: ': 'THỬ NGHIỆM: ',
   'App connection lost': 'Mất kết nối ứng dụng',
   'Checking RPC': 'Đang kiểm tra RPC',
@@ -621,4 +622,43 @@ export const UI_VI = {
   'Paused while transactions are running': 'Tạm hoãn khi đang chạy giao dịch',
   'Gas price, gas buffer and the Master Gas Wallet reserve are on the {0} page.':
     'Giá gas, gas buffer và mức dự trữ của Master Gas Wallet nằm ở trang {0}.',
+
+  // ---------- Web version ----------
+  'The web version could not start': 'Không mở được bản web',
+  'This tool is already open in another tab': 'Công cụ đang mở ở một tab khác',
+  'Only one tab can use your wallets at a time, so two batches can never clash. Use the other tab, or close it and try again.':
+    'Mỗi lần chỉ một tab được dùng ví của bạn, để hai đợt giao dịch không bao giờ chồng lên nhau. Hãy dùng tab kia, hoặc đóng nó rồi thử lại.',
+  'This browser does not allow the page to save data. Private windows often block it. Use a normal window in an up-to-date Chrome, Edge, Firefox or Safari.':
+    'Trình duyệt này không cho trang lưu dữ liệu. Cửa sổ ẩn danh thường chặn việc này. Hãy dùng cửa sổ thường trên Chrome, Edge, Firefox hoặc Safari bản mới.',
+  'Your saved data could not be opened. Nothing was deleted. Details: {0}': 'Không mở được dữ liệu đã lưu. Không có gì bị xóa. Chi tiết: {0}',
+  'Try again': 'Thử lại',
+  'Web version, open for testing on BSC Testnet only. Check that the address bar shows the official address before you enter a private key.':
+    'Bản web đang mở để thử, chỉ dùng được BSC Testnet. Trước khi nhập private key, hãy kiểm tra thanh địa chỉ có đúng địa chỉ chính thức không.',
+  'Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.':
+    'Giữ tab này mở cho tới khi đợt chạy xong. Nếu lỡ đóng, hãy mở lại trang, nạp lại khóa rồi bấm Resume.',
+  'The keys will be encrypted with your vault password and saved in this browser.':
+    'Khóa sẽ được mã hóa bằng mật khẩu kho rồi lưu trong trình duyệt này.',
+  'The keys stay in memory only and are gone when you close or reload this tab. To save them, create an encrypted vault in Settings.':
+    'Khóa chỉ nằm trong bộ nhớ và mất khi đóng hoặc tải lại tab này. Muốn lưu lại, hãy tạo kho mã hóa trong Cài đặt.',
+  'Private keys never leave this browser. Wallet addresses are sent to the RPC and to the enabled data providers to read balances and tokens.':
+    'Private key không bao giờ rời trình duyệt này. Địa chỉ ví sẽ được gửi tới RPC và các nguồn dữ liệu đang bật để đọc số dư và token.',
+  'The key is encrypted with your vault password and saved in this browser.':
+    'Khóa được mã hóa bằng mật khẩu kho rồi lưu trong trình duyệt này.',
+  'The key stays in memory only and is gone when you close or reload this tab.':
+    'Khóa chỉ nằm trong bộ nhớ và mất khi đóng hoặc tải lại tab này.',
+  'Without it, private keys are gone when you close or reload this tab.':
+    'Nếu không tạo, private key sẽ mất khi đóng hoặc tải lại tab này.',
+  'You are in a temporary session. Keys are gone when you close or reload this tab.':
+    'Bạn đang ở phiên tạm. Khóa sẽ mất khi đóng hoặc tải lại tab này.',
+  'Labels are saved only in this browser.': 'Nhãn chỉ lưu trong trình duyệt này.',
+  'Deleting the vault removes every private key and API key saved in this browser. Do this only if you have a copy of your private keys somewhere else.':
+    'Xóa kho sẽ xóa mọi private key và API key đã lưu trong trình duyệt này. Chỉ làm khi bạn còn bản sao private key ở nơi khác.',
+  'Private keys and API keys are encrypted with AES-256-GCM and saved in this browser. If you forget the password or clear the browser data, the only way back is to import again from your own copy.':
+    'Private key và API key được mã hóa bằng AES-256-GCM rồi lưu trong trình duyệt này. Quên mật khẩu hoặc xóa dữ liệu trình duyệt thì chỉ còn cách import lại từ bản sao của bạn.',
+  'The encrypted copy in this browser is deleted. Keys keep working until you lock the wallets, or close or reload this tab.':
+    'Bản mã hóa trong trình duyệt này bị xóa. Khóa vẫn dùng được tới khi bạn khóa ví, hoặc đóng hay tải lại tab này.',
+  'Private keys and API keys are encrypted in this browser. You enter the password each time you open this page. Clearing the browser data deletes the vault, so keep your own copy of the keys.':
+    'Private key và API key được mã hóa trong trình duyệt này. Mỗi lần mở trang cần nhập mật khẩu. Xóa dữ liệu trình duyệt là mất kho, nên hãy giữ bản sao khóa của riêng bạn.',
+  'Private keys stay in memory only and are gone when you close or reload this tab. Create an encrypted vault if you want to use the same wallets next time.':
+    'Private key chỉ nằm trong bộ nhớ và mất khi đóng hoặc tải lại tab này. Tạo kho mã hóa nếu bạn muốn dùng lại danh sách ví lần sau.',
 };

@@ -1,6 +1,5 @@
 import type {
   Address,
-  ApiErrorBody,
   AppState,
   ImportResult,
   IndexerName,
@@ -17,50 +16,8 @@ import type {
   TxStatus,
   WalletRow,
 } from '../../../shared/types.ts';
-import { getLang, tr } from './i18n.ts';
-
-export class ApiError extends Error {
-  readonly code: string;
-  constructor(code: string, message: string) {
-    super(message);
-    this.code = code;
-  }
-}
-
-/** The session token lives only in page memory, never in localStorage or a cookie. */
-let token: string | null = null;
-
-async function session(): Promise<string> {
-  const res = await fetch('/api/session');
-  if (!res.ok) throw new ApiError('OFFLINE', tr('Cannot reach the app'));
-  token = ((await res.json()) as { csrfToken: string }).csrfToken;
-  return token;
-}
-
-async function send(method: string, path: string, body: unknown, retried = false): Promise<Response> {
-  let res: Response;
-  try {
-    res = await fetch(path, {
-      method,
-      headers: {
-        'x-bmw-token': token ?? (await session()),
-        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
-    throw new ApiError('OFFLINE', tr('The app has stopped or lost its connection. Run START.bat again.'));
-  }
-  if (res.ok) return res;
-  const error = ((await res.json().catch(() => null)) as ApiErrorBody | null)?.error;
-  // The server just restarted: get a new token and retry exactly once.
-  if (error?.code === 'BAD_TOKEN' && !retried) {
-    await session();
-    return send(method, path, body, true);
-  }
-  throw new ApiError(error?.code ?? 'HTTP', error?.message ?? tr('HTTP error {0}', res.status));
-}
+import { send } from './backend.ts';
+import { getLang } from './i18n.ts';
 
 const get = async <T>(path: string): Promise<T> => (await send('GET', path, undefined)).json() as Promise<T>;
 const post = async <T = { ok: true }>(path: string, body: unknown = {}): Promise<T> =>

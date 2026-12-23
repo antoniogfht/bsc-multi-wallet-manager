@@ -2,7 +2,9 @@ import { createElement, Fragment, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { fill, SLOT, vietnameseOf } from '../../../shared/i18n.ts';
 import type { Lang } from '../../../shared/i18n.ts';
+import { WEB } from './version.ts';
 import { UI_VI } from './vi.ts';
+import { WEB_TEXT } from './webText.ts';
 
 /** An English interface text that has a Vietnamese translation. */
 export type UiText = keyof typeof UI_VI;
@@ -46,7 +48,10 @@ const subscribe = (fn: () => void): (() => void) => {
 /** A component that calls this hook is drawn again when the language changes. */
 export const useLang = (): Lang => useSyncExternalStore(subscribe, getLang);
 
-const template = (key: UiText): string => (lang === 'vi' ? UI_VI[key] : key);
+function template(key: UiText): string {
+  const text = (WEB && WEB_TEXT[key]) || key;
+  return lang === 'vi' ? UI_VI[text] : text;
+}
 
 /** Interface text in the selected language. */
 export const tr = (key: UiText, ...args: (string | number)[]): string => fill(template(key), args);

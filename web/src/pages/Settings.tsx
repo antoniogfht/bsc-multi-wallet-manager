@@ -8,6 +8,7 @@ import { ago } from '../lib/format.ts';
 import { useAction, useReadyState } from '../lib/hooks.ts';
 import { rich, say, tr } from '../lib/i18n.ts';
 import type { UiText } from '../lib/i18n.ts';
+import { WEB } from '../lib/version.ts';
 import { useSection } from '../lib/settings.ts';
 
 const SOURCE_TEXT = { vault: 'Saved in the encrypted vault', memory: 'In memory only', env: 'From the .env file' } as const;
@@ -54,37 +55,44 @@ function NetworkPanel() {
           <NumberField label={tr('Limit per RPC')} unit={tr('requests/second')} value={section.draft.requestsPerSecond} onChange={(requestsPerSecond) => section.patch({ requestsPerSecond })} min={1} max={200} />
           <NumberField label={tr('RPC timeout')} unit={tr('milliseconds')} value={section.draft.timeoutMs} onChange={(timeoutMs) => section.patch({ timeoutMs })} min={1000} max={60000} />
         </div>
-        <Toggle
-          checked={section.draft.useDefaultRpcs}
-          onChange={(useDefaultRpcs) => section.patch({ useDefaultRpcs })}
-          label={tr('Fall back to public RPCs when your own RPCs fail')}
-          hint={tr('When off, only your own RPCs are used. If you have none, the app still uses public RPCs.')}
-        />
+        {/* The security policy of the website allows a fixed list of servers only, so a custom RPC could not work there. */}
+        {!WEB && (
+          <>
+            <Toggle
+              checked={section.draft.useDefaultRpcs}
+              onChange={(useDefaultRpcs) => section.patch({ useDefaultRpcs })}
+              label={tr('Fall back to public RPCs when your own RPCs fail')}
+              hint={tr('When off, only your own RPCs are used. If you have none, the app still uses public RPCs.')}
+            />
 
-        <Field
-          label={tr('Your own RPCs for {0}', say(network.name))}
-          hint={
-            secrets.customRpcCount > 0
-              ? tr('{0} {0|RPC|RPCs} of your own set ({1}). URLs are not shown because they may contain an API key. A new list replaces the old one.', secrets.customRpcCount, secrets.customRpcSource ? tr(SOURCE_TEXT[secrets.customRpcSource]) : '')
-              : tr('One https URL per line, 10 at most. The first URL is preferred.')
-          }
-        >
-          {(id) => (
-            <textarea id={id} rows={3} className="field font-mono text-[13px]" spellCheck={false} autoComplete="off" placeholder="https://…" value={rpcText} onChange={(e) => setRpcText(e.target.value)} />
-          )}
-        </Field>
+            <Field
+              label={tr('Your own RPCs for {0}', say(network.name))}
+              hint={
+                secrets.customRpcCount > 0
+                  ? tr('{0} {0|RPC|RPCs} of your own set ({1}). URLs are not shown because they may contain an API key. A new list replaces the old one.', secrets.customRpcCount, secrets.customRpcSource ? tr(SOURCE_TEXT[secrets.customRpcSource]) : '')
+                  : tr('One https URL per line, 10 at most. The first URL is preferred.')
+              }
+            >
+              {(id) => (
+                <textarea id={id} rows={3} className="field font-mono text-[13px]" spellCheck={false} autoComplete="off" placeholder="https://…" value={rpcText} onChange={(e) => setRpcText(e.target.value)} />
+              )}
+            </Field>
+          </>
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button
-            busy={busy}
-            disabled={urls.length === 0}
-            onClick={() =>
-              void run(() => api.saveRpcs(urls), tr('Saved {0} {0|RPC|RPCs}', urls.length)).then((r) => {
-                if (r) setRpcText('');
-              })
-            }
-          >
-            {tr('Save RPCs')}
-          </Button>
+          {!WEB && (
+            <Button
+              busy={busy}
+              disabled={urls.length === 0}
+              onClick={() =>
+                void run(() => api.saveRpcs(urls), tr('Saved {0} {0|RPC|RPCs}', urls.length)).then((r) => {
+                  if (r) setRpcText('');
+                })
+              }
+            >
+              {tr('Save RPCs')}
+            </Button>
+          )}
           {secrets.customRpcCount > 0 && secrets.customRpcSource !== 'env' && (
             <Button tone="ghost" busy={busy} onClick={() => void run(() => api.saveRpcs([]), tr('Your own RPCs were deleted'))}>
               {tr('Delete my RPCs')}

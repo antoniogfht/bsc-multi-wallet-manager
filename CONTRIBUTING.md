@@ -8,7 +8,7 @@ Thank you for helping. This app handles private keys and moves assets, so small,
 - Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 - For a larger change, open an issue first so we can agree on the direction.
 
-Out of scope for now: hosted services, user accounts, telemetry, and anything that sends private keys or user data to a server.
+Out of scope for now: hosted services that hold keys or data, user accounts, telemetry, and anything that sends private keys or user data to a server.
 
 ## Development setup
 

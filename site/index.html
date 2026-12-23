@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- No scripts, forms or outside resources. A page about private keys should not be able to ask for one. -->
+    <!-- No scripts, forms or outside resources. Only the web version in /app/ may ask for a private key, this page cannot. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
     <meta name="referrer" content="no-referrer" />
     <title>BSC Multi-Wallet Manager: collect tokens from many wallets into one</title>
@@ -35,12 +35,13 @@
     <main>
       <div class="wrap hero">
         <h1>Collect tokens from many BSC wallets into one</h1>
-        <p class="lead">A free app that runs on your own Windows computer. It gives each wallet the BNB it needs for gas, sends the tokens, then brings the leftover BNB back.</p>
+        <p class="lead">A free app for your browser or your own Windows computer. It gives each wallet the BNB it needs for gas, sends the tokens, then brings the leftover BNB back.</p>
         <div class="actions">
-          <a class="button main" href="https://github.com/antoniogfht/bsc-multi-wallet-manager/archive/refs/heads/main.zip">Download ZIP from GitHub</a>
+          <a class="button main" href="https://bsc-wallet-manager.pages.dev/app/">Open the web version (Testnet)</a>
+          <a class="button" href="https://github.com/antoniogfht/bsc-multi-wallet-manager/archive/refs/heads/main.zip">Download for Windows</a>
           <a class="button" href="https://github.com/antoniogfht/bsc-multi-wallet-manager">View the source code</a>
         </div>
-        <p class="small">Windows 11, Node.js 24 or later. MIT License. Not audited by an independent security firm.</p>
+        <p class="small">The web version works with BSC Testnet only for now. The Windows app also works with BSC Mainnet and needs Windows 11 and Node.js 24 or later. MIT License. Not audited by an independent security firm.</p>
       </div>
 
       <figure class="wrap">
@@ -203,7 +204,7 @@
         <dl class="facts">
           <div>
             <dt>Stays</dt>
-            <dd>Your private keys. They are held in memory and used only to sign. They are written to disk only if you create the encrypted vault.</dd>
+            <dd>Your private keys, in the Windows app and in the web version. They are held in memory and used only to sign. They are written to disk only if you create the encrypted vault.</dd>
           </div>
           <div>
             <dt>Leaves</dt>
@@ -220,9 +221,9 @@
         <h2>Check that you have the real one</h2>
         <div class="stack">
           <div class="notice">
-            <p><strong>This app has no web version.</strong> This website has no input fields and no scripts, and it never asks for a private key or seed phrase. A site or person that does is trying to steal from you.</p>
+            <p><strong>The web version has one address: bsc-wallet-manager.pages.dev/app/.</strong> Check it in the address bar before you enter a private key. Any other site, and any person, that asks for your private key is trying to steal from you. The app never asks for a seed phrase.</p>
           </div>
-          <p>The only source of the app is <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager">github.com/antoniogfht/bsc-multi-wallet-manager</a>. The address of this website is shown there, next to the project description.</p>
+          <p>The only source of the app is <a href="https://github.com/antoniogfht/bsc-multi-wallet-manager">github.com/antoniogfht/bsc-multi-wallet-manager</a>. The address of the web version is written there, in the README.</p>
         </div>
       </section>
     </main>

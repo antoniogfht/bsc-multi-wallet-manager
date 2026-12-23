@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url';
 import type { IndexerName } from '../shared/types.ts';
 
 export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const APP_ID = 'bsc-multi-wallet-manager';
-export const APP_VERSION = '1.0.0';
 
 export interface Config {
   port: number;

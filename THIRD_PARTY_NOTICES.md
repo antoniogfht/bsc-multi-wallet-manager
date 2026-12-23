@@ -15,6 +15,15 @@ This repository contains only the source code of BSC Multi-Wallet Manager. The p
 | [viem](https://github.com/wevm/viem) | MIT |
 | [zod](https://github.com/colinhacks/zod) | MIT |
 
+### Included in the web version
+
+| Package | License |
+| --- | --- |
+| [@noble/ciphers](https://github.com/paulmillr/noble-ciphers), [@noble/hashes](https://github.com/paulmillr/noble-hashes) | MIT |
+| [@sqlite.org/sqlite-wasm](https://github.com/sqlite/sqlite-wasm) | Apache-2.0, SQLite itself is in the public domain |
+| [base64-js](https://github.com/beatgammit/base64-js), [buffer](https://github.com/feross/buffer) | MIT |
+| [ieee754](https://github.com/feross/ieee754) | BSD-3-Clause |
+
 ## Packages used only for development and tests
 
 | Package | License |

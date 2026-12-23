@@ -1,8 +1,10 @@
 # BSC Multi-Wallet Manager
 
-An open-source app that runs on your own Windows computer and manages many BNB Smart Chain (BSC) wallets: view balances, collect BEP-20 tokens or BNB from many wallets into one, fund gas automatically and sweep the leftover BNB back.
+An open-source app that runs on your own Windows computer, or in your browser on BSC Testnet, and manages many BNB Smart Chain (BSC) wallets: view balances, collect BEP-20 tokens or BNB from many wallets into one, fund gas automatically and sweep the leftover BNB back.
 
-Website: <https://antoniogfht.github.io/bsc-multi-wallet-manager/>. It only describes the app. There is no web version, and the website never asks for a private key.
+Website: <https://antoniogfht.github.io/bsc-multi-wallet-manager/>. It only describes the app.
+
+Web version: <https://bsc-wallet-manager.pages.dev/app/>. It is open for testing and works with **BSC Testnet only**. This is its only address. No other website asks for a private key on behalf of this project.
 
 Hướng dẫn tiếng Việt: [docs/vi/getting-started.md](docs/vi/getting-started.md).
 
@@ -65,6 +67,25 @@ There is no hosted backend and no user account. The server listens on `127.0.0.1
 | Interface | React, Vite, Tailwind CSS, Lucide icons | Few dependencies in an app that holds private keys |
 | Transactions | Legacy (type 0) with chain ID | The fee paid equals the fee calculated, so a sweep can end at exactly 0 |
 | Tests | Vitest, Anvil | Integration tests run against a real EVM on your computer |
+
+### The web version
+
+The web version is the same interface and the same core. Instead of Node.js, the core runs in a Web Worker inside your browser:
+
+```text
+Browser tab  ──messages──▶  Web Worker (same core)  ──HTTPS──▶  BSC RPC endpoints
+                                 │
+                                 ├─ memory: private keys, used only to sign
+                                 └─ private file storage of the browser: the same database
+```
+
+- The website only delivers files. It receives no keys, addresses or balances.
+- One tab at a time can use the wallets. Keep it open during a batch. After a crash, open the page again, load the keys and click **Resume**.
+- Clearing the browser data deletes the wallet list, the history and the vault.
+- Your own RPC URLs are not supported, because the page may connect only to a fixed list of servers.
+- It has been tested in Google Chrome only.
+
+The Windows app is the safer choice, see [SECURITY.md](SECURITY.md#the-web-version).
 
 ## System requirements
 
@@ -175,6 +196,10 @@ The log is in `logs/app.log` (previous run: `logs/app.previous.log`). Private ke
 ```powershell
 npm ci                 # install the pinned versions
 npm run check          # type check, lint, all tests, build
+npm run test:web       # tests of the core again, with the database and cryptography of the web version
+npm run test:web:chrome # the web version in a real Chrome, on a simulated chain
+npm run build:site     # the website and the web version, in dist/site
+npm run preview:web    # opens that web version on this computer
 npm run test:fork      # full flow with the real USDT and CAKE contracts on a local fork of BSC Mainnet
 npm run test:live      # only READS data from BSC Mainnet and Testnet
 npm run dev:server     # backend with automatic reload
@@ -191,11 +216,12 @@ server/        Backend: API, keys, RPC, token scan, transaction engine
   core/vault.ts     Holds and encrypts private keys
   core/rpc.ts       Several RPCs, failover, rate limits
 web/           Frontend
+browser/       Web version: runs the backend in a Web Worker, with replacements for Node.js modules
 shared/        Shared types, Vietnamese translation of server messages
 test/          Unit tests, integration tests, test contracts
 scripts/       Start, stop, demo, checks against real data
 docs/          User guides (Vietnamese versions in docs/vi)
-site/          Project website: plain HTML and CSS, published on GitHub Pages
+site/          Project website: plain HTML and CSS
 data/          Your data, created when the app runs, ignored by Git
 ```
 

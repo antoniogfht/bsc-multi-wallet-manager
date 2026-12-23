@@ -23,6 +23,12 @@ This document describes what BSC Multi-Wallet Manager stores on your computer an
 
 The app sets no cookies. Delete the `data` and `logs` folders to remove this data. Windows may keep other traces that the app does not control, such as the page file, the clipboard history or file backups.
 
+### In the web version
+
+The same data as in `data/app.db` is in the private file storage of your browser, including the vault if you create one. The selected language is in `sessionStorage`. There are no log files. Clearing the browser data for this website deletes everything.
+
+Cloudflare delivers the files of the web version. It sees your IP address and which files you load, but no wallet address, balance, key or transaction. The web version works with BSC Testnet only and contacts the two Testnet RPC services listed below, and Moralis if you enter an API key.
+
 ## What is sent to other services
 
 Every request goes out from the local Node.js process over HTTPS. The browser page itself may connect only to the local app.
