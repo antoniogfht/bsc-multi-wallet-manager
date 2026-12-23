@@ -61,8 +61,6 @@ export interface TestChainOptions {
   chainId?: number;
   blockTime?: number;
   forkUrl?: string;
-  /** Rules of an OP Stack network, including its layer 1 fee, or of Celo. */
-  rules?: 'optimism' | 'celo';
 }
 
 export class TestChain {
@@ -85,7 +83,6 @@ export class TestChain {
       '--silent',
     ];
     if (options.blockTime) args.push('--block-time', String(options.blockTime));
-    if (options.rules) args.push(...(options.rules === 'celo' ? ['--celo'] : ['--network', options.rules]));
     if (options.forkUrl) args.push('--fork-url', options.forkUrl, '--retries', '8', '--timeout', '30000');
     const child = spawn(ANVIL, args, { stdio: 'ignore', windowsHide: true });
     const chain = new TestChain(`http://127.0.0.1:${port}`, child);
@@ -191,7 +188,7 @@ export class TestChain {
   }
 }
 
-export type Interceptor = (call: { method: string; params: unknown[] }) =>
+type Interceptor = (call: { method: string; params: unknown[] }) =>
   | 'pass'
   /** Forwards to the chain but never answers: simulates a timeout after the node received the request. */
   | 'swallow'

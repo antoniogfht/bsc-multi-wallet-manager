@@ -208,10 +208,7 @@ describe('the whole flow through the API', () => {
     const r = await call('POST', '/api/wallets/label', { address: secret, label: 'x' });
     expect(r.status).toBe(400);
     expect(r.text).not.toContain(secret.slice(2, 20));
-    // Settings of another network than the selected one, and settings that are not complete.
-    expect((await call('PUT', '/api/settings', { activeChainId: 1 })).status).toBe(409);
-    expect((await call('PUT', '/api/settings', { activeChainId: 31337 })).status).toBe(400);
-    expect((await call('POST', '/api/networks/select', { chainId: 987654321 })).status).toBe(400);
+    expect((await call('PUT', '/api/settings', { activeChainId: 1 })).status).toBe(400);
     expect((await call('GET', '/api/jobs/not-a-uuid')).status).toBe(400);
     expect((await call('GET', '/api/export/..%2F..%2Fapp.db')).status).toBe(400);
   });

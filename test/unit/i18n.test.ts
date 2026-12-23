@@ -52,12 +52,12 @@ const argumentOf = ({ node, src }: Found, names: RegExp): boolean =>
 
 /** Technical terms that stay the same in both languages. */
 const TERMS = [
-  ...['Block', 'Blockchain', 'CSV', 'Cancel', 'Cancelled', 'Completed'],
-  ...['Contract', 'Contract address', 'EVM Multi-Wallet', 'Excel', 'Failed', 'Gas', 'Gas Funding', 'Gas Manager', 'Import private key', 'Manager', 'Pending'],
-  ...['Private key', 'Processing', 'RPC', 'RPC URL', 'Skipped', 'Success', 'Sweep', 'Token', 'evm-wallet-manager.pages.dev/app/', 'Tx hash', 'USD', 'gwei'],
+  ...['(chain', 'BNB', 'BNB Sweep', 'BSC Multi-Wallet', 'Block', 'Blockchain', 'CSV', 'Cancel', 'Cancelled', 'Completed'],
+  ...['Contract', 'Contract address', 'Excel', 'Failed', 'Gas', 'Gas Funding', 'Gas Manager', 'Import private key', 'Manager', 'Pending'],
+  ...['Private key', 'Processing', 'RPC', 'Skipped', 'Success', 'Token', 'Tx hash', 'USD', 'gwei'],
 ];
 /** Product names and HTTP status lines in server messages. */
-const NAMES = /^(Contract address|Tx hash|BNB Smart Chain( Testnet)?|Ethereum Sepolia|Arbitrum One|OP Mainnet|Binance Web3|NodeReal MegaNode|(\{0\}: )?HTTP \{\d\})$/;
+const NAMES = /^(Contract address|Tx hash|BNB Smart Chain (Mainnet|Testnet)|Binance Web3|NodeReal MegaNode|(\{0\}: )?HTTP \{\d\})$/;
 
 /** At least two words, starting with a letter: a sentence rather than a code, a CSS class or a path. */
 const isSentence = (s: string): boolean => /^(\{0\}:? )?[A-Z][\w']* [\w{(]/.test(s.trim());
@@ -148,9 +148,7 @@ describe('translating sentences of the server', () => {
     expect(vietnameseOf('The balance changed after gas funding: Not enough USDT in this wallet')).toBe(
       'Số dư thay đổi sau khi cấp gas: Không đủ USDT',
     );
-    expect(vietnameseOf('Could not check the PancakeSwap token list: PancakeSwap token list: HTTP 500')).toBe(
-      'Không đối chiếu được danh sách token PancakeSwap: danh sách token PancakeSwap: HTTP 500',
-    );
+    expect(vietnameseOf('PancakeSwap list: HTTP 500')).toBe('Danh sách PancakeSwap: HTTP 500');
     expect(vietnameseOf('Error: fetch https://rpc.example.org/[hidden] failed')).toBe('Lỗi: fetch https://rpc.example.org/[đã-ẩn] failed');
   });
 

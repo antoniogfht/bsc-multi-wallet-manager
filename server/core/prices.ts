@@ -6,7 +6,6 @@
 import { getAddress, isAddress } from 'viem';
 import type { Address } from '../../shared/types.ts';
 import type { FetchLike } from './indexers.ts';
-import type { NetworkSources } from './networks.ts';
 import { priceToDecimalString } from './units.ts';
 
 export interface PriceQuote {
@@ -36,27 +35,22 @@ async function getJson(url: string, fetchFn: FetchLike): Promise<unknown> {
   return res.json();
 }
 
-export async function fetchPrices(
-  tokens: Address[],
-  names: NonNullable<NetworkSources['prices']>,
-  fetchFn: FetchLike,
-): Promise<PriceResult> {
-  const coinId = `coingecko:${names.coin}`;
+export async function fetchPrices(tokens: Address[], fetchFn: FetchLike): Promise<PriceResult> {
   const out: PriceResult = { native: null, tokens: new Map(), warnings: [] };
 
   const batches = chunk(tokens, LLAMA_BATCH);
   if (batches.length === 0) batches.push([]);
   for (const batch of batches) {
     try {
-      const ids = [coinId, ...batch.map((a) => `${names.llama}:${a}`)].join(',');
+      const ids = ['coingecko:binancecoin', ...batch.map((a) => `bsc:${a}`)].join(',');
       const body = (await getJson(`https://coins.llama.fi/prices/current/${ids}`, fetchFn)) as {
         coins?: Record<string, { price?: number; confidence?: number }>;
       };
       for (const [id, coin] of Object.entries(body.coins ?? {})) {
         const usd = typeof coin.price === 'number' && coin.price > 0 ? priceToDecimalString(coin.price) : null;
         if (!usd) continue;
-        const address = id.startsWith(`${names.llama}:`) ? id.slice(names.llama.length + 1) : null;
-        if (id === coinId) out.native = { usd, source: 'DefiLlama' };
+        const address = id.startsWith('bsc:') ? id.slice(4) : null;
+        if (id === 'coingecko:binancecoin') out.native = { usd, source: 'DefiLlama' };
         else if (address && isAddress(address, { strict: false }) && (coin.confidence ?? 0) >= MIN_LLAMA_CONFIDENCE) {
           out.tokens.set(getAddress(address), { usd, source: 'DefiLlama' });
         }
@@ -71,7 +65,7 @@ export async function fetchPrices(
   for (const batch of chunk(missing, DEX_BATCH)) {
     try {
       const pairs = (await getJson(
-        `https://api.dexscreener.com/tokens/v1/${names.dex}/${batch.join(',')}`,
+        `https://api.dexscreener.com/tokens/v1/bsc/${batch.join(',')}`,
         fetchFn,
       )) as { baseToken?: { address?: string }; priceUsd?: string; liquidity?: { usd?: number } }[];
       const best = new Map<Address, { usd: string; liquidity: number }>();

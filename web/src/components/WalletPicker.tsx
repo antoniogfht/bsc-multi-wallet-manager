@@ -12,7 +12,7 @@ export interface PickRow {
   isMaster: boolean;
 }
 
-/** Source wallet table, used for transfers and for the sweep. */
+/** Source wallet table, used for transfers and for the BNB sweep. */
 export function WalletPicker({
   rows,
   selected,

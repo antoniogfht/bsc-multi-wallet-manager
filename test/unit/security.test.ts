@@ -243,10 +243,6 @@ describe('classifying broadcast errors', () => {
     expect(classifyReject('replacement transaction underpriced')).toBe('replacement');
     expect(classifyReject('insufficient funds for gas * price + value')).toBe('insufficient_funds');
     expect(classifyReject('transaction underpriced: gas tip cap 1, minimum needed 50000000')).toBe('underpriced');
-    // The same refusals in the words of Nethermind.
-    expect(classifyReject('OldNonce, Current nonce: 5, nonce of rejected tx: 4')).toBe('nonce_too_low');
-    expect(classifyReject('InsufficientFunds, Account balance: 0, cumulative cost: 21000')).toBe('insufficient_funds');
-    expect(classifyReject('FeeTooLow, MaxFeePerGas too low')).toBe('underpriced');
     expect(classifyReject('something else')).toBe('other');
   });
 });

@@ -184,7 +184,7 @@ export class RpcPool {
         return { kind: 'accepted' };
       } catch (err) {
         if (err instanceof RpcCallError) {
-          if (/already ?known|already imported|known transaction|already exists/i.test(err.message)) {
+          if (/already known|already imported|known transaction|already exists/i.test(err.message)) {
             return { kind: 'accepted' };
           }
           if (isTransient(err.code, err.message)) {
@@ -285,13 +285,10 @@ export class RpcPool {
   }
 }
 
-/** Node programs word the same refusal differently, for example "OldNonce" and "InsufficientFunds" in Nethermind. */
-export const INSUFFICIENT_RE = /insufficient ?(funds|balance|sender ?balance)/i;
-
 export function classifyReject(message: string): RejectReason {
-  if (/nonce too low|nonce is too low|old ?nonce|invalid nonce/i.test(message)) return 'nonce_too_low';
+  if (/nonce too low|nonce is too low|old nonce|invalid nonce/i.test(message)) return 'nonce_too_low';
   if (/replacement|underpriced.*replace/i.test(message)) return 'replacement';
-  if (INSUFFICIENT_RE.test(message)) return 'insufficient_funds';
-  if (/underpriced|gas ?price ?(too ?low|below)|fee ?too ?low|less than/i.test(message)) return 'underpriced';
+  if (/insufficient funds/i.test(message)) return 'insufficient_funds';
+  if (/underpriced|gas price (too low|below)|fee too low|less than/i.test(message)) return 'underpriced';
   return 'other';
 }

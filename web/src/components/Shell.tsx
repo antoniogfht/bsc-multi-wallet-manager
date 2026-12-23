@@ -110,9 +110,6 @@ function LockButton() {
   );
 }
 
-/** The web version was first published here. It stays open for people who saved wallets at this address. */
-const OLD_ADDRESS = window.location.hostname === 'bsc-wallet-manager.pages.dev';
-
 export function Shell({ children, offline }: { children: ReactNode; offline: boolean }) {
   const state = useReadyState();
   const { page, param } = useRoute();
@@ -129,7 +126,7 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
         <div className="flex items-center gap-2.5 px-4 py-4">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-7" />
           <span className="leading-tight font-semibold max-lg:hidden">
-            EVM Multi-Wallet
+            BSC Multi-Wallet
             <br />
             Manager
           </span>
@@ -161,14 +158,10 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
       <div className="min-w-0 flex-1">
         <div className="sticky top-0 z-10 flex min-h-[57px] flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-line bg-canvas px-6 py-2.5">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <a
-              href="#/dashboard"
-              title={tr('Change the network on the Dashboard')}
-              className={cx('rounded px-2 py-0.5 font-semibold hover:underline', network.isTest ? 'bg-info/15 text-info' : 'bg-accent/15 text-accent')}
-            >
+            <span className={cx('rounded px-2 py-0.5 font-semibold', network.isTest ? 'bg-info/15 text-info' : 'bg-accent/15 text-accent')}>
               {network.isTest ? tr('TEST: ') : ''}
               {say(network.name)}
-            </a>
+            </span>
             {offline ? (
               <Status tone="bad">{tr('App connection lost')}</Status>
             ) : net.checkedAt === null ? (
@@ -188,20 +181,8 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
           <p className="border-b border-line px-6 py-2 text-[13px] text-dim">
             {state.activeJobId
               ? tr('Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.')
-              : OLD_ADDRESS
-                ? tr('Transactions use real assets and cannot be reversed. Try one wallet with a small amount first.')
-                : tr('Transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at evm-wallet-manager.pages.dev.')}
+              : tr('Web version on BSC Mainnet: transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at bsc-wallet-manager.pages.dev.')}
           </p>
-        )}
-        {WEB && OLD_ADDRESS && (
-          <div className="border-b border-line px-6 py-3">
-            <Notice tone="info" title={tr('This app has a new address: evm-wallet-manager.pages.dev')}>
-              {tr('Wallets and history saved at this old address stay here, they do not move by themselves. To switch, import your private keys at the new address. After that, delete the encrypted vault here in Settings.')}{' '}
-              <a href="https://evm-wallet-manager.pages.dev/app/" className="underline hover:text-ink">
-                evm-wallet-manager.pages.dev/app/
-              </a>
-            </Notice>
-          </div>
         )}
         {scan.running && (
           <div className="border-b border-line px-6 py-2" role="status">

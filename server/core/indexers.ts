@@ -8,7 +8,6 @@
 
 import { getAddress, isAddress } from 'viem';
 import type { Address, ChainId, IndexerName } from '../../shared/types.ts';
-import type { NetworkDef, NetworkSources } from './networks.ts';
 import type { QuotaWindow } from './sync.ts';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -16,13 +15,13 @@ export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 export interface Indexer {
   name: IndexerName;
   title: string;
-  supports(network: NetworkDef): boolean;
+  supports(chainId: ChainId): boolean;
   /** The source cuts its list at this size: a wallet that reaches it may have tokens we have not seen. */
   maxTokens?: number;
   /** Rate limits of the provider, when they are lower than the app's normal pace. */
   requestsPerSecond?: number;
   /** Throws errors whose message does NOT contain the API key. */
-  discover(wallet: Address, network: NetworkDef, apiKey: string, fetchFn: FetchLike): Promise<Address[]>;
+  discover(wallet: Address, chainId: ChainId, apiKey: string, fetchFn: FetchLike): Promise<Address[]>;
 }
 
 /** The provider refused because of too many calls. Kept separate to know when to wait and try again. */
@@ -51,13 +50,13 @@ function withoutNative(out: Set<Address>): Address[] {
 const moralis: Indexer = {
   name: 'moralis',
   title: 'Moralis',
-  supports: ({ sources }) => sources.moralis !== undefined,
-  async discover(wallet, { sources }, apiKey, fetchFn) {
+  supports: (id) => id === 56 || id === 97,
+  async discover(wallet, chainId, apiKey, fetchFn) {
     const out = new Set<Address>();
     let cursor = '';
     for (let page = 0; page < MAX_PAGES; page++) {
       const url = new URL(`https://deep-index.moralis.io/api/v2.2/wallets/${wallet}/tokens`);
-      url.searchParams.set('chain', sources.moralis ?? '');
+      url.searchParams.set('chain', chainId === 56 ? 'bsc' : 'bsc testnet');
       url.searchParams.set('exclude_native', 'true');
       url.searchParams.set('exclude_spam', 'false');
       if (cursor) url.searchParams.set('cursor', cursor);
@@ -98,8 +97,8 @@ async function jsonRpc(
 const ankr: Indexer = {
   name: 'ankr',
   title: 'Ankr',
-  supports: ({ sources }) => sources.ankr !== undefined,
-  async discover(wallet, { sources }, apiKey, fetchFn) {
+  supports: (id) => id === 56,
+  async discover(wallet, _chainId, apiKey, fetchFn) {
     const out = new Set<Address>();
     let pageToken = '';
     for (let page = 0; page < MAX_PAGES; page++) {
@@ -108,7 +107,7 @@ const ankr: Indexer = {
         `https://rpc.ankr.com/multichain/${encodeURIComponent(apiKey)}`,
         'ankr_getAccountBalance',
         {
-          blockchain: sources.ankr,
+          blockchain: 'bsc',
           walletAddress: wallet,
           // Ankr's default is true, which would miss every token that is not on CoinGecko.
           onlyWhitelisted: false,
@@ -127,8 +126,8 @@ const ankr: Indexer = {
 const nodereal: Indexer = {
   name: 'nodereal',
   title: 'NodeReal MegaNode',
-  supports: ({ sources }) => sources.nodereal === true,
-  async discover(wallet, _network, apiKey, fetchFn) {
+  supports: (id) => id === 56,
+  async discover(wallet, _chainId, apiKey, fetchFn) {
     const out = new Set<Address>();
     const pageSize = 100;
     for (let page = 1; page <= MAX_PAGES; page++) {
@@ -148,42 +147,35 @@ const nodereal: Indexer = {
 };
 
 /**
- * Ethplorer, and its twin Binplorer for BNB Chain, return every token of a wallet, including tokens without a price,
- * like the token list of a block explorer. The list is cut at `maxTokens`, keeping the most valuable tokens.
+ * Binplorer (Ethplorer for BNB Chain) returns every token of a wallet, including tokens without a price, like
+ * the Assets section of BscScan. The list is cut at `maxTokens`, keeping the most valuable tokens.
  */
-async function listExplorer(
-  { title, host }: NonNullable<NetworkSources['open']>,
-  wallet: Address,
-  apiKey: string,
-  fetchFn: FetchLike,
-): Promise<Address[]> {
-  const url = new URL(`https://${host}/getAddressInfo/${wallet}`);
+async function listBinplorer(wallet: Address, apiKey: string, fetchFn: FetchLike): Promise<Address[]> {
+  const url = new URL(`https://api.binplorer.com/getAddressInfo/${wallet}`);
   url.searchParams.set('apiKey', apiKey);
   const res = await fetchFn(url.toString(), { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  const body = (await readJson(title, res)) as {
+  const body = (await readJson('Binplorer', res)) as {
     tokens?: { tokenInfo?: { address?: string } }[];
     error?: { message?: string };
   };
-  if (body.error) throw new Error(`${title}: ${String(body.error.message ?? 'unknown error').slice(0, 160)}`);
+  if (body.error) throw new Error(`Binplorer: ${String(body.error.message ?? 'unknown error').slice(0, 160)}`);
   const out = new Set<Address>();
   for (const t of body.tokens ?? []) collect(out, t.tokenInfo?.address);
   return withoutNative(out);
 }
 
-/** One key works for both sites. */
 const binplorer: Indexer = {
   name: 'binplorer',
   title: 'Binplorer',
-  supports: ({ sources }) => sources.open !== undefined,
+  supports: (id) => id === 56,
   maxTokens: 1000,
   requestsPerSecond: 8,
-  discover: (wallet, { sources }, apiKey, fetchFn) =>
-    sources.open ? listExplorer(sources.open, wallet, apiKey, fetchFn) : Promise.resolve([]),
+  discover: (wallet, _chainId, apiKey, fetchFn) => listBinplorer(wallet, apiKey, fetchFn),
 };
 
 export const INDEXERS: readonly Indexer[] = [moralis, ankr, nodereal, binplorer];
 
-/** Public sources that need no sign-up. */
+/** Public sources that need no sign-up. Used only for BSC Mainnet. */
 export interface OpenSource {
   title: string;
   maxTokens?: number;
@@ -194,14 +186,14 @@ export interface OpenSource {
  * Uses the public key "freekey" that Ethplorer publishes for everyone. Limits according to their documentation:
  * 2 calls/second, 20/minute, 100/hour, 1,000/day, 3,000/week and at most 100 tokens per wallet.
  */
-export const openExplorer = (site: NonNullable<NetworkSources['open']>): OpenSource => ({
-  title: site.title,
+export const openBinplorer: OpenSource = {
+  title: 'Binplorer',
   maxTokens: 100,
-  discover: (wallet, fetchFn) => listExplorer(site, wallet, 'freekey', fetchFn),
-});
+  discover: (wallet, fetchFn) => listBinplorer(wallet, 'freekey', fetchFn),
+};
 
-/** Shared by both sites. A small margin on every window, so network delays cannot push the app over the limit. */
-export const OPEN_EXPLORER_QUOTA: readonly QuotaWindow[] = [
+/** A small margin on every window, so network delays cannot push the app over the limit. */
+export const OPEN_BINPLORER_QUOTA: readonly QuotaWindow[] = [
   { limit: 1, ms: 600 },
   { limit: 20, ms: 61_000 },
   { limit: 100, ms: 3_610_000 },
@@ -210,7 +202,7 @@ export const OPEN_EXPLORER_QUOTA: readonly QuotaWindow[] = [
 ];
 
 /**
- * Public wallet API of Binance Web3, asked for BNB Smart Chain only: fast and without a token limit, but it lists only tokens that
+ * Public wallet API of Binance Web3: fast and without a token limit, but it lists only tokens that
  * Binance has a price for. It therefore complements Binplorer and cannot replace it.
  */
 export const openBinance: OpenSource = {
@@ -247,17 +239,16 @@ export const openBinance: OpenSource = {
   },
 };
 
+const PANCAKE_LIST_URL = 'https://tokens.pancakeswap.finance/pancakeswap-extended.json';
+
 /**
- * A public token list, used as candidates for balanceOf when there is no API key.
+ * The public PancakeSwap token list, used as candidates for balanceOf when there is no API key.
  * This request contains no wallet address.
  */
-export async function fetchTokenList(
-  { title, url }: NonNullable<NetworkSources['list']>,
-  chainId: ChainId,
-  fetchFn: FetchLike,
-): Promise<Address[]> {
-  const res = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  const body = (await readJson(title, res)) as {
+export async function fetchPancakeTokens(chainId: ChainId, fetchFn: FetchLike): Promise<Address[]> {
+  if (chainId !== 56) return [];
+  const res = await fetchFn(PANCAKE_LIST_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const body = (await readJson('PancakeSwap list', res)) as {
     tokens?: { chainId?: number; address?: string }[];
   };
   const out = new Set<Address>();

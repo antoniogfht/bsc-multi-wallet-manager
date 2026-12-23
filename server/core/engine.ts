@@ -10,16 +10,16 @@
  */
 
 import type { Hex } from 'viem';
-import type { Address, ChainId, ItemStatus, NetworkInfo, TxPurpose } from '../../shared/types.ts';
+import type { Address, ChainId, ItemStatus, TxPurpose } from '../../shared/types.ts';
 import { explainChainError, receivedFromLogs, transferData } from './chain.ts';
 import type { ChainClient, Receipt } from './chain.ts';
 import { AppError, errorMessage, StopSignal } from './errors.ts';
-import { extraFee } from './fees.ts';
 import {
   affordableGasPrice,
   fundingAmount,
   gasLimitFor,
   gasPriceRange,
+  NATIVE_TRANSFER_GAS,
   planNative,
   planSweep,
   requiredBnb,
@@ -27,7 +27,7 @@ import {
 import type { GasPriceRange } from './gas.ts';
 import type { ItemPatch, ItemRecord, JobRecord, JobStore, TxRecord } from './jobStore.ts';
 import { log } from './logger.ts';
-import { maxGas, nativeTransferGas } from './planner.ts';
+import { nativeTransferGas } from './planner.ts';
 import type { PortfolioService } from './portfolio.ts';
 import type { SettingsStore } from './settings.ts';
 import { signLegacyTx } from './signer.ts';
@@ -47,9 +47,9 @@ class StillPending extends Error {}
 class StepFailed extends Error {}
 
 /** The user must see at once whether the token has left, especially before clicking Retry. */
-function cancelReason(item: ItemRecord, coin: string): string {
-  if (item.transfer_state === 'success') return `The token was transferred. Cancelled before ${coin} was swept back to the Master Gas Wallet.`;
-  if (item.fund_state === 'success') return `The token was not transferred. This wallet received ${coin} from the Master Gas Wallet. Use Sweep ${coin} if you will not run it again.`;
+function cancelReason(item: ItemRecord): string {
+  if (item.transfer_state === 'success') return 'The token was transferred. Cancelled before BNB was swept back to the Master Gas Wallet.';
+  if (item.fund_state === 'success') return 'The token was not transferred. This wallet received BNB from the Master Gas Wallet. Use Sweep BNB if you will not run it again.';
   return 'Cancelled by you';
 }
 
@@ -81,7 +81,6 @@ export interface EngineDeps {
   settings: SettingsStore;
   portfolio: PortfolioService;
   chain: (chainId: ChainId) => ChainClient;
-  network: (chainId: ChainId) => Pick<NetworkInfo, 'nativeSymbol'>;
   /** Shortens waiting times in tests. */
   pollMs?: number;
 }
@@ -148,7 +147,7 @@ export class Engine {
       if (itemIds !== null || review.length === items.length) {
         throw new AppError(
           'REVIEW_REQUIRED',
-          'Some transactions have an unknown result. Check the wallets on a block explorer and confirm before sending again.',
+          'Some transactions have an unknown result. Check the wallets on BscScan and confirm before sending again.',
           409,
         );
       }
@@ -198,7 +197,7 @@ export class Engine {
     if (this.#active?.jobId === jobId) throw new AppError('JOB_RUNNING', 'Another batch is running', 409);
     for (const i of this.#d.store.items(jobId)) {
       if (['queued', 'processing'].includes(i.status)) {
-        this.#d.store.patchItem(i.id, { status: 'cancelled', reason: cancelReason(i, this.#coin(job)) });
+        this.#d.store.patchItem(i.id, { status: 'cancelled', reason: cancelReason(i) });
       }
     }
     this.#d.store.setJobStatus(jobId, 'cancelled');
@@ -295,10 +294,6 @@ export class Engine {
     const { vault, settings } = this.#d;
     if (this.#active) throw new AppError('JOB_RUNNING', 'Another batch is running', 409);
     if (vault.locked) throw new AppError('VAULT_LOCKED', 'Unlock the vault first', 423);
-    // The user sees only the selected network, so nothing may move on another one.
-    if (job.chainId !== settings.get().activeChainId) {
-      throw new AppError('WRONG_NETWORK', 'This batch was created for a different network than the one selected', 409);
-    }
     const master = settings.masterAddress();
     if ((job.autoFund || job.autoSweep) && job.funding?.masterAddress !== master) {
       throw new AppError('MASTER_CHANGED', 'The Master Gas Wallet has changed since this batch was created. Create a new batch.', 409);
@@ -326,7 +321,7 @@ export class Engine {
     const { store, portfolio } = this.#d;
     const queue = store.items(job.id).filter((i) => i.status === 'queued');
     await mapLimit(queue, job.concurrency, async (i) => {
-      if (run.stop === 'cancel') store.patchItem(i.id, { status: 'cancelled', reason: cancelReason(i, this.#coin(job)) });
+      if (run.stop === 'cancel') store.patchItem(i.id, { status: 'cancelled', reason: cancelReason(i) });
       if (run.stop) return;
       await this.#processItem(job, i.id, run);
     });
@@ -360,7 +355,7 @@ export class Engine {
 
       const settled = store.item(itemId);
       if (settled.transfer_state === 'unknown') {
-        patch({ status: 'review', reason: `Result of the ${job.token ? 'token' : this.#coin(job)} transfer is unknown, please check it yourself` });
+        patch({ status: 'review', reason: `Result of the ${job.token ? 'token' : 'BNB'} transfer is unknown, please check it yourself` });
         return;
       }
       // An unfinished transaction turned out to have failed on-chain: report it, never send a new one unasked.
@@ -409,7 +404,7 @@ export class Engine {
       const undo = (s: ItemRecord['fund_state']): ItemRecord['fund_state'] => (s === 'running' ? 'pending' : s);
       store.patchItem(itemId, {
         status: err.kind === 'cancel' ? 'cancelled' : 'queued',
-        reason: err.kind === 'cancel' ? cancelReason(item, this.#coin(job)) : 'Paused, can be resumed',
+        reason: err.kind === 'cancel' ? cancelReason(item) : 'Paused, can be resumed',
         fund_state: undo(item.fund_state),
         transfer_state: undo(item.transfer_state),
         sweep_state: undo(item.sweep_state),
@@ -420,7 +415,7 @@ export class Engine {
       store.patchItem(itemId, { status: 'pending', reason: err.message });
       return;
     }
-    const message = err instanceof StepFailed ? err.message : explainChainError(err, this.#coin(job));
+    const message = err instanceof StepFailed ? err.message : explainChainError(err);
     const patch: ItemPatch = { status: 'failed', reason: message };
     const transferDone = item.transfer_state === 'success';
     if (job.kind === 'sweep' || transferDone) {
@@ -448,14 +443,14 @@ export class Engine {
       item.fund_state === 'success' &&
       item.wallet !== settings.masterAddress();
     if (!canRecover) return;
-    if (!settings.get(job.chainId).gas.sweepOnFailure) {
-      store.patchItem(itemId, { sweep_note: `The funded ${this.#coin(job)} stays in the wallet for a retry` });
+    if (!settings.get().gas.sweepOnFailure) {
+      store.patchItem(itemId, { sweep_note: 'The funded BNB stays in the wallet for a retry' });
       return;
     }
     try {
       await this.#sweepPhase(job, chain, store.item(itemId), run);
     } catch (sweepError) {
-      store.patchItem(itemId, { sweep_state: 'failed', sweep_error: explainChainError(sweepError, this.#coin(job)) });
+      store.patchItem(itemId, { sweep_state: 'failed', sweep_error: explainChainError(sweepError) });
     }
   }
 
@@ -505,8 +500,7 @@ export class Engine {
     const { wallet, id } = item;
     const master = settings.masterAddress();
     const isMaster = wallet === master;
-    const cfg = settings.get(job.chainId).gas;
-    const coin = this.#coin(job);
+    const cfg = settings.get().gas;
 
     const resolveAmount = async (): Promise<bigint | string> => {
       const balance = await chain.tokenBalance(token.address, wallet);
@@ -527,18 +521,15 @@ export class Engine {
       return false;
     }
 
-    // Simulate BEFORE funding gas: a token that blocks transfers then costs the Master Gas Wallet nothing.
+    // Simulate BEFORE funding gas: a token that blocks transfers then costs no BNB of the Master Gas Wallet.
     await chain.simulateTransfer(token.address, wallet, job.destination, amount);
     const estimate = await chain.estimateGas({
       from: wallet,
       to: token.address,
       data: transferData(job.destination, amount),
     });
-    const gasLimit = gasLimitFor(estimate, cfg.limitBufferPct, maxGas(chain));
+    const gasLimit = gasLimitFor(estimate, cfg.limitBufferPct);
     const sweepGas = job.autoSweep && !isMaster && master ? await this.#nativeGas(chain, master) : 0n;
-    const transferTx = { to: token.address, value: 0n, data: transferData(job.destination, amount), gas: gasLimit };
-    let transferExtra = await extraFee(chain, transferTx);
-    const sweepExtra = sweepGas > 0n && master ? await this.#coinExtra(chain, master, sweepGas) : 0n;
 
     let range = await this.#gasPriceRange(chain);
     let gasPrice: bigint | null = null;
@@ -550,9 +541,8 @@ export class Engine {
         sweepGasLimit: sweepGas,
         gasPrice: range.price,
         safetyBufferPct: cfg.safetyBufferPct,
-        extraFee: transferExtra + sweepExtra,
       });
-      gasPrice = affordableGasPrice(bnb, gasLimit, range, transferExtra);
+      gasPrice = affordableGasPrice(bnb, gasLimit, range);
       store.patchItem(id, {
         ...(round === 0 ? { current_bnb: bnb.toString() } : {}),
         required_bnb: required.toString(),
@@ -563,10 +553,10 @@ export class Engine {
       if (gasPrice !== null && (bnb >= required || round > 0 || !canFund)) break;
       if (!canFund) {
         throw new StepFailed(
-          `Not enough ${coin} for gas: has ${formatBnb(bnb)}, needs ${formatBnb(gasLimit * range.floor + transferExtra)}`,
+          `Not enough BNB for gas: has ${formatBnb(bnb)}, needs ${formatBnb(gasLimit * range.floor)}`,
         );
       }
-      if (round >= MAX_FUND_ROUNDS) throw new StepFailed(`The gas price keeps rising. ${coin} was funded several times and is still not enough`);
+      if (round >= MAX_FUND_ROUNDS) throw new StepFailed('The gas price keeps rising. BNB was funded several times and is still not enough');
       const funding = fundingAmount(required, bnb);
       await this.#fund(job, chain, store.item(id), master, funding, range.price, run);
       funded = true;
@@ -575,11 +565,10 @@ export class Engine {
       if (bnb < before + funding) {
         // Do not fund again: a gas-draining bot would empty the Master Gas Wallet if this loop continued.
         throw new StepFailed(
-          `The ${coin} just funded was moved out of the wallet immediately. This wallet's private key may be leaked, stop using it.`,
+          "The BNB just funded was moved out of the wallet immediately. This wallet's private key may be leaked, stop using it.",
         );
       }
       range = await this.#gasPriceRange(chain);
-      transferExtra = await extraFee(chain, transferTx);
     }
     if (!funded && item.fund_state !== 'success') store.patchItem(id, { fund_state: 'skipped' });
 
@@ -607,18 +596,17 @@ export class Engine {
     throw new StepFailed(final.error ?? store.item(id).transfer_error ?? 'The token transfer failed');
   }
 
-  /** Transfers the network's own coin, the fee comes out of the sender. Returns false when there is nothing to send. */
+  /** Transfers BNB to the destination, the fee comes out of the sender. Returns false when there is nothing to send. */
   async #nativeTransferPhase(job: JobRecord, chain: ChainClient, item: ItemRecord, run: ActiveRun): Promise<boolean> {
     const { store, settings } = this.#d;
     const { id, wallet } = item;
-    const coin = this.#coin(job);
     const skip = (reason: string): false => {
       store.patchItem(id, { transfer_state: 'skipped', fund_state: 'skipped', reason });
       return false;
     };
     const balance = await chain.nativeBalance(wallet);
     store.patchItem(id, { fund_state: 'skipped', token_balance: balance.toString(), current_bnb: balance.toString() });
-    if (balance === 0n) return skip(`No ${coin} in this wallet`);
+    if (balance === 0n) return skip('No BNB in this wallet');
     if (job.mode === 'threshold' && balance <= (job.minBalance ?? 0n)) return skip('The balance is not above the minimum');
     const fixed = job.mode === 'fixed' ? (job.fixedAmount ?? 0n) : null;
     const gas = await nativeTransferGas(
@@ -627,11 +615,10 @@ export class Engine {
       job.destination,
       await chain.code(job.destination),
       fixed ?? balance,
-      settings.get(job.chainId).gas.limitBufferPct,
+      settings.get().gas.limitBufferPct,
     );
-    const extra = await this.#coinExtra(chain, job.destination, gas);
-    const plan = planNative(balance, fixed, gas, await this.#gasPriceRange(chain), extra);
-    if (!plan) return skip(fixed === null ? `The ${coin} balance does not cover the gas fee` : `Not enough ${coin} for the transfer plus the gas fee`);
+    const plan = planNative(balance, fixed, gas, await this.#gasPriceRange(chain));
+    if (!plan) return skip(fixed === null ? 'The BNB balance does not cover the gas fee' : 'Not enough BNB for the transfer plus the gas fee');
 
     store.patchItem(id, { transfer_state: 'running', amount: plan.value.toString(), gas_limit: gas.toString() });
     const tx = await this.#send(run, {
@@ -649,7 +636,7 @@ export class Engine {
     });
     const final = await this.#waitFinal(chain, tx, run);
     if (store.item(id).transfer_state === 'success') return true;
-    throw new StepFailed(final.error ?? store.item(id).transfer_error ?? `The ${coin} transfer failed`);
+    throw new StepFailed(final.error ?? store.item(id).transfer_error ?? 'The BNB transfer failed');
   }
 
   async #fund(
@@ -664,9 +651,7 @@ export class Engine {
     const { store, settings } = this.#d;
     store.patchItem(item.id, { fund_state: 'running', funding_bnb: funding.toString() });
     const gas = await this.#nativeGas(chain, item.wallet);
-    const extra = await this.#coinExtra(chain, item.wallet, gas);
-    const cost = funding + gas * gasPrice + extra;
-    const coin = this.#coin(job);
+    const cost = funding + gas * gasPrice;
     const tx = await this.#send(run, {
       job,
       item,
@@ -685,12 +670,12 @@ export class Engine {
           const balance = await chain.nativeBalance(master);
           const inFlight = store
             .unresolvedTxs({ chainId: job.chainId, from: master })
-            .reduce((s, t) => s + BigInt(t.value) + BigInt(t.gas_limit) * BigInt(t.gas_price) + extra, 0n);
-          const available = balance - inFlight - settings.masterReserve(job.chainId);
+            .reduce((s, t) => s + BigInt(t.value) + BigInt(t.gas_limit) * BigInt(t.gas_price), 0n);
+          const available = balance - inFlight - settings.masterReserve();
           if (available >= cost) return;
           if (inFlight === 0n || i >= 10) {
             throw new StepFailed(
-              `The Master Gas Wallet does not have enough ${coin}: needs ${formatBnb(cost)}, ${formatBnb(available > 0n ? available : 0n)} available after the reserve`,
+              `The Master Gas Wallet does not have enough BNB: needs ${formatBnb(cost)}, ${formatBnb(available > 0n ? available : 0n)} available after the reserve`,
             );
           }
           await sleep(this.#pollMs);
@@ -698,10 +683,10 @@ export class Engine {
       },
     });
     const final = await this.#waitFinal(chain, tx, run);
-    if (final.status !== 'success') throw new StepFailed(final.error ?? `${coin} funding failed`);
+    if (final.status !== 'success') throw new StepFailed(final.error ?? 'BNB funding failed');
   }
 
-  // ---------- Step 3: sweep the leftover coins ----------
+  // ---------- Step 3: sweep BNB ----------
 
   async #sweepPhase(job: JobRecord, chain: ChainClient, item: ItemRecord, run: ActiveRun): Promise<void> {
     const { store, settings } = this.#d;
@@ -710,17 +695,15 @@ export class Engine {
     const { id, wallet } = item;
     store.patchItem(id, { sweep_state: 'running' });
     const gas = await this.#nativeGas(chain, master);
-    const coin = this.#coin(job);
 
     let balance = 0n;
     let fee = 0n;
     for (let round = 0; ; round++) {
       balance = await chain.nativeBalance(wallet);
       const range = await this.#gasPriceRange(chain);
-      const extra = await this.#coinExtra(chain, master, gas);
-      // When little is left, go down to the floor price to avoid leaving dust.
-      const gasPrice = affordableGasPrice(balance - 1n, gas, range, extra) ?? range.floor;
-      const plan = planSweep(balance, gas, gasPrice, extra);
+      // When little BNB is left, go down to the floor price to avoid leaving dust.
+      const gasPrice = affordableGasPrice(balance - 1n, gas, range) ?? range.floor;
+      const plan = planSweep(balance, gas, gasPrice);
       fee = plan.fee;
       store.patchItem(id, { residual_bnb: balance.toString() });
       if (plan.value === 0n || round >= MAX_SWEEP_ROUNDS) break;
@@ -738,14 +721,14 @@ export class Engine {
         amount: plan.value,
       });
       const final = await this.#waitFinal(chain, tx, run);
-      if (final.status !== 'success') throw new StepFailed(final.error ?? `The ${coin} sweep failed`);
+      if (final.status !== 'success') throw new StepFailed(final.error ?? 'The BNB sweep failed');
     }
 
     const swept = BigInt(store.item(id).swept_bnb ?? '0');
     const note =
       balance === 0n
-        ? `Remaining ${coin} balance: 0`
-        : `${formatBnb(balance)} ${coin} is left and cannot be moved because the sweep fee is ${formatBnb(fee)} ${coin}`;
+        ? 'Remaining BNB balance: 0'
+        : `${formatBnb(balance)} BNB is left and cannot be moved because the sweep fee is ${formatBnb(fee)} BNB`;
     store.patchItem(id, {
       sweep_state: swept > 0n ? 'success' : 'skipped',
       sweep_note: note,
@@ -759,26 +742,18 @@ export class Engine {
     return `${chain.chainId}:${address}`;
   }
 
-  #coin(job: JobRecord): string {
-    return this.#d.network(job.chainId).nativeSymbol;
-  }
-
-  /** What the network charges a coin transfer beyond gas × gas price. */
-  #coinExtra(chain: ChainClient, to: Address, gas: bigint): Promise<bigint> {
-    return extraFee(chain, { to, value: 2n ** 60n, data: '0x', gas });
-  }
-
   #checkStop(run: ActiveRun): void {
     if (run.stop) throw new StopSignal(run.stop);
   }
 
   async #gasPriceRange(chain: ChainClient): Promise<GasPriceRange> {
-    return gasPriceRange(await chain.gasPrice(), this.#d.settings.gasPolicy(chain.chainId));
+    return gasPriceRange(await chain.gasPrice(), this.#d.settings.gasPolicy());
   }
 
   async #nativeGas(chain: ChainClient, to: Address): Promise<bigint> {
-    const { settings } = this.#d;
-    return nativeTransferGas(chain, settings.masterAddress() ?? to, to, await chain.code(to), 0n, settings.get(chain.chainId).gas.limitBufferPct);
+    if (!(await chain.hasCode(to))) return NATIVE_TRANSFER_GAS;
+    const from = this.#d.settings.masterAddress() ?? to;
+    return gasLimitFor(await chain.estimateGas({ from, to, value: 0n }), this.#d.settings.get().gas.limitBufferPct);
   }
 
   async #nextNonce(chain: ChainClient, from: Address): Promise<number> {
@@ -870,7 +845,7 @@ export class Engine {
         store.setTxStatus(tx.id, 'rejected', { error: 'The nonce has already been used' });
         return { retry: true, message: "The wallet's nonce was used by another transaction" };
       }
-      // A node a few blocks behind may not see the coins that just arrived: broadcast the same transaction again.
+      // A node a few blocks behind may not see the BNB that just arrived: broadcast the same transaction again.
       if (r.reason === 'insufficient_funds' && attempt < 4) {
         await sleep(this.#pollMs);
         continue;
@@ -879,7 +854,7 @@ export class Engine {
       const retry = r.reason === 'replacement';
       const message =
         r.reason === 'insufficient_funds'
-          ? `The wallet does not have enough ${this.#d.network(chain.chainId).nativeSymbol} for gas`
+          ? 'The wallet does not have enough BNB for gas'
           : r.reason === 'underpriced'
             ? 'The gas price is below what the network accepts. Raise the minimum gas price in Gas Manager.'
             : `The node rejected the transaction: ${r.message}`;
@@ -897,7 +872,7 @@ export class Engine {
   /** Waits until the transaction has a conclusion. Throws StillPending when the waiting time is over. */
   async #waitFinal(chain: ChainClient, initial: TxRecord, run: ActiveRun): Promise<TxRecord> {
     const { store, settings } = this.#d;
-    const deadline = performance.now() + settings.get(chain.chainId).batch.receiptTimeoutSec * 1000;
+    const deadline = performance.now() + settings.get().batch.receiptTimeoutSec * 1000;
     let nextSlowCheck = performance.now() + this.#pollMs * 6;
     for (;;) {
       const tx = store.tx(initial.id);
@@ -927,7 +902,7 @@ export class Engine {
     const receipt = await chain.receipt(tx.hash);
     if (receipt) {
       const head = await chain.blockNumber();
-      const needed = BigInt(settings.get(chain.chainId).batch.confirmations - 1);
+      const needed = BigInt(settings.get().batch.confirmations - 1);
       if (head < receipt.blockNumber + needed) return false;
       // Read again after enough confirmations, in case the block was reorganised.
       const confirmed = await chain.receipt(tx.hash);
@@ -989,7 +964,7 @@ export class Engine {
       } else if (!ok) {
         itemPatch = { transfer_state: 'failed', transfer_error: revertMessage };
       } else {
-        // Coin transfers have no log: a successful transaction means the whole value reached the recipient.
+        // BNB transfers have no log: a successful transaction means the whole value reached the recipient.
         const received = tx.token ? receivedFromLogs(receipt, tx.token, tx.from_addr, tx.to_addr) : BigInt(tx.value);
         itemPatch =
           received > 0n
@@ -1003,7 +978,7 @@ export class Engine {
     store.setTxStatus(tx.id, ok ? 'success' : 'reverted', {
       error: ok ? null : revertMessage,
       gasUsed: receipt.gasUsed,
-      fee: receipt.gasUsed * price + receipt.extraFee,
+      fee: receipt.gasUsed * price,
       blockNumber: receipt.blockNumber,
     });
     if (itemPatch && tx.item_id !== null) store.patchItem(tx.item_id, itemPatch);

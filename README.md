@@ -1,12 +1,10 @@
-# EVM Multi-Wallet Manager
+# BSC Multi-Wallet Manager
 
-An open-source app that runs on your own Windows computer, or in your browser, and manages many wallets on EVM networks such as Ethereum, BNB Smart Chain, Base or Arbitrum: view balances, collect tokens or coins from many wallets into one, fund gas automatically and sweep the leftover coins back.
+An open-source app that runs on your own Windows computer, or in your browser, and manages many BNB Smart Chain (BSC) wallets: view balances, collect BEP-20 tokens or BNB from many wallets into one, fund gas automatically and sweep the leftover BNB back.
 
-Website: <https://evm-wallet-manager.pages.dev/>.
+Website: <https://antoniogfht.github.io/bsc-multi-wallet-manager/>. It only describes the app.
 
-Web version: <https://evm-wallet-manager.pages.dev/app/>. It works with **real networks**, so every transaction uses real assets. Until version 1 the address was `bsc-wallet-manager.pages.dev`, which still opens for people who saved wallets there. No other website asks for a private key on behalf of this project.
-
-The project was called BSC Multi-Wallet Manager before version 2. This repository still has the old name.
+Web version: <https://bsc-wallet-manager.pages.dev/app/>. It works with **BSC Mainnet**, so every transaction uses real assets. This is its only address. No other website asks for a private key on behalf of this project.
 
 Hướng dẫn tiếng Việt: [docs/vi/getting-started.md](docs/vi/getting-started.md).
 
@@ -14,12 +12,11 @@ Hướng dẫn tiếng Việt: [docs/vi/getting-started.md](docs/vi/getting-star
 > **Legal notice.** This software is free and open source under the [MIT License](LICENSE). You use it at your own risk. It comes with no warranty of any kind. You are responsible for your private keys, your wallets and every transaction you approve. Please read [DISCLAIMER.md](DISCLAIMER.md) before you use this software with anything of value.
 
 > [!WARNING]
-> **Blockchain transactions cannot be reversed.** The automated tests run on a simulated chain and use no real money, and the source code has not been audited by an independent security firm. Start with `DEMO.bat`, then a test network, then one wallet with a small amount. Do this again for every network you use.
+> **Blockchain transactions cannot be reversed.** The automated tests run on a simulated chain and use no real money, and the source code has not been audited by an independent security firm. Start with `DEMO.bat`, then BSC Testnet, then one wallet with a small amount.
 
 ## Contents
 
 - [Features](#features)
-- [Networks](#networks)
 - [How it works](#how-it-works)
 - [System requirements](#system-requirements)
 - [Installation and Windows setup](#installation-and-windows-setup)
@@ -38,35 +35,21 @@ Hướng dẫn tiếng Việt: [docs/vi/getting-started.md](docs/vi/getting-star
 | Area | What it does |
 | --- | --- |
 | Wallets | Import private keys from a text box, TXT or CSV, derive the addresses, find duplicates, label, search, export addresses and balances |
-| Networks | Choose one of 13 main networks on the Dashboard, or add any other EVM network by its RPC |
-| Balances | Read coin and token balances on-chain through Multicall3, per token or per wallet, with reference prices in USD |
+| Balances | Read BNB and BEP-20 balances on-chain through Multicall3, per token or per wallet, with reference prices in USD |
 | Token discovery | Find tokens held by a wallet through public data sources or your own API keys. Every balance, name and decimal count is read again on-chain |
-| Batch transfers | Send the coin of the network or one token (ERC-20, BEP-20) from many wallets to one destination: full balance, fixed amount, or only wallets above a minimum |
-| Gas funding | A separate *Master Gas Wallet* sends each source wallet only the coins it is missing for gas |
-| Sweep | Returns the leftover coins to the Master Gas Wallet. On most networks the source wallet ends at exactly 0 |
-| Monitoring | Tracks every transaction by hash, keeps a history with block explorer links, exports CSV and Excel |
+| Batch transfers | Send BNB or one BEP-20 token from many wallets to one destination: full balance, fixed amount, or only wallets above a minimum |
+| Gas funding | A separate *Master Gas Wallet* sends each source wallet only the BNB it is missing |
+| BNB sweep | Returns the leftover BNB to the Master Gas Wallet, normally leaving the source wallet at exactly 0 |
+| Monitoring | Tracks every transaction by hash, keeps a history with BscScan links, exports CSV and Excel |
 | Recovery | After a crash or a power cut, checks the blockchain first and continues only when you click **Resume** |
 | Languages | English (default) and Vietnamese |
 
-## Networks
-
-You choose the network on the Dashboard. Wallets are shared by all networks, because one private key has the same address everywhere. Balances, tokens, gas settings and prices are kept per network.
-
-| Built in | Coin | After a sweep the wallet has |
-| --- | --- | --- |
-| BNB Smart Chain, Ethereum, Polygon, Avalanche, Linea, Gnosis, Celo, Sonic | BNB, ETH, POL, AVAX, ETH, XDAI, CELO, S | exactly 0 |
-| Base, OP Mainnet, opBNB, Scroll | ETH, ETH, BNB, ETH | a tiny remainder, because the fee for layer 1 is known only after sending |
-| Arbitrum One | ETH | a tiny remainder, because the gas of a transfer changes all the time |
-| BNB Smart Chain Testnet, Ethereum Sepolia (Windows app only) | tBNB, ETH | exactly 0 |
-
-**Other networks:** click **Add network** on the Dashboard. Search the list of about 700 public networks that comes with the app, or enter the URL of an RPC. The app reads the chain ID from the RPC, finds out how the network charges fees and refuses it if the fees cannot be predicted. Mantle and networks built like ZKsync are refused for this reason.
-
-How this was tested: complete batches ran on a local copy of each of the 13 main networks with their real token contracts. For networks you add yourself, only the fees of about 20 popular ones were compared with real transactions. No test used real money. Start with one wallet and a small amount on every network that is new to you.
+The Windows app works with BSC Mainnet (chain ID 56) and BSC Testnet (chain ID 97), the web version with BSC Mainnet only.
 
 ## How it works
 
 ```text
-Browser tab  ──HTTP on 127.0.0.1──▶  Node.js process  ──HTTPS──▶  RPC endpoints of the network
+Browser tab  ──HTTP on 127.0.0.1──▶  Node.js process  ──HTTPS──▶  BSC RPC endpoints
 (React)                              (Fastify)        ──HTTPS──▶  token and price data sources
                                          │
                                          ├─ RAM: private keys, used only to sign
@@ -82,7 +65,7 @@ There is no hosted backend and no user account. The server listens on `127.0.0.1
 | Blockchain | viem, @noble/curves | Strict types, BigInt throughout |
 | Database | SQLite built into Node.js (`node:sqlite`) | No native module to compile on Windows |
 | Interface | React, Vite, Tailwind CSS, Lucide icons | Few dependencies in an app that holds private keys |
-| Transactions | Legacy (type 0) with chain ID | Every EVM network accepts them, and the gas price paid equals the one calculated, so a sweep can end at exactly 0 |
+| Transactions | Legacy (type 0) with chain ID | The fee paid equals the fee calculated, so a sweep can end at exactly 0 |
 | Tests | Vitest, Anvil | Integration tests run against a real EVM on your computer |
 
 ### The web version
@@ -90,19 +73,17 @@ There is no hosted backend and no user account. The server listens on `127.0.0.1
 The web version is the same interface and the same core. Instead of Node.js, the core runs in a Web Worker inside your browser:
 
 ```text
-Browser tab  ──messages──▶  Web Worker (same core)  ──HTTPS──▶  RPC endpoints of the network
+Browser tab  ──messages──▶  Web Worker (same core)  ──HTTPS──▶  BSC RPC endpoints
                                  │
                                  ├─ memory: private keys, used only to sign
                                  └─ private file storage of the browser: the same database
 ```
 
-- It works with the 13 main networks above. Test networks are only in the Windows app.
-- **A network of your own** needs your permission first. Normally the page may contact only a fixed list of servers. After you allow it, the page may contact any https address, until you turn that off in Settings. The RPC must accept requests from web pages.
-- It has been tested on simulated chains, not with real money. Start with one wallet and a small amount.
+- It works with BSC Mainnet only. It has been tested on a simulated chain and on a local copy of BSC Mainnet, not with real money. Start with one wallet and a small amount.
 - The website only delivers files. It receives no keys, addresses or balances.
 - One tab at a time can use the wallets. Keep it open during a batch. After a crash, open the page again, load the keys and click **Resume**.
 - Clearing the browser data deletes the wallet list, the history and the vault.
-- Binance Web3 is not asked for tokens, because it does not accept requests from other websites.
+- Your own RPC URLs are not supported, because the page may connect only to a fixed list of servers. Binance Web3 is not asked for tokens, because it does not accept requests from other websites.
 - It has been tested in Google Chrome only.
 
 The Windows app is the safer choice, see [SECURITY.md](SECURITY.md#the-web-version).
@@ -143,10 +124,10 @@ The first start installs the libraries pinned in `package-lock.json` and builds 
 ## Using the app
 
 1. **Try the demo.** `DEMO.bat` starts a simulated chain on your computer and prints sample wallets, a Master Gas Wallet and a destination address. Press Ctrl+C to stop it. The demo data is then deleted.
-2. **Choose a network** on the Dashboard, or add your own. The app starts on BNB Smart Chain. The selected network is always shown at the top.
+2. **Choose a network** in **Settings → Network and RPC**. The app starts on BSC Mainnet.
 3. **Import wallets** on the Wallets page and compare the addresses with your own records. See [Import wallets](docs/import-wallets.md).
 4. **Scan balances and tokens** on the Token portfolio page. See [RPC setup and finding tokens](docs/rpc-and-tokens.md).
-5. **Set the Master Gas Wallet** on the Gas Manager page. Use a separate wallet with only enough coins for gas, on each network you use. See [Gas funding and sweep](docs/gas-funding-and-sweep.md).
+5. **Set the Master Gas Wallet** on the Gas Manager page. Use a separate wallet with only enough BNB for gas. See [Gas funding and BNB sweep](docs/gas-funding-and-sweep.md).
 6. **Transfer** on the Batch transfer page: choose the asset, the source wallets and the destination, check the preview, then type the last 6 characters of the destination to confirm. See [Batch transfer](docs/batch-transfer.md).
 
 Private keys stay in RAM by default and are gone when the app closes. To keep the same wallets for next time, create an **encrypted vault** in **Settings → Security**.
@@ -161,7 +142,7 @@ Everything can be changed in the app. If you prefer a file, copy `.env.example` 
 | --- | --- | --- |
 | `PORT` | `3000` | Port of the interface |
 | `DATA_DIR` | `data` | Data folder, relative to the app folder |
-| `RPC_URLS_<chain ID>` | empty | Your own RPC URLs for a built-in network, separated by commas, for example `RPC_URLS_8453` for Base. `BSC_RPC_URLS` and `BSC_TESTNET_RPC_URLS` still work |
+| `BSC_RPC_URLS`, `BSC_TESTNET_RPC_URLS` | empty | Your own RPC URLs, separated by commas |
 | `BINPLORER_API_KEY`, `MORALIS_API_KEY`, `ANKR_API_KEY`, `NODEREAL_API_KEY` | empty | Optional API keys for token discovery |
 | `CHROME_INCOGNITO` | `0` | `1` opens an incognito window, where extensions are off by default |
 | `NO_BROWSER` | `0` | `1` stops the app from opening a browser |
@@ -169,7 +150,7 @@ Everything can be changed in the app. If you prefer a file, copy `.env.example` 
 
 Values entered in the app take priority. `.env` is a plain text file: API keys stored there are **not** encrypted, and you must never put a private key in it.
 
-**RPC.** The app includes public RPC endpoints for every built-in network and switches to another one when one fails. For hundreds of wallets, add your own in **Settings → Network and RPC**. Every endpoint must return the expected chain ID before it is used. Details: [RPC setup and finding tokens](docs/rpc-and-tokens.md).
+**RPC.** The app includes public RPC endpoints and switches to another one when one fails. For hundreds of wallets, add your own in **Settings → Network and RPC**. Every endpoint must return the expected chain ID before it is used. Details: [RPC setup and finding tokens](docs/rpc-and-tokens.md).
 
 ## Security
 
@@ -188,10 +169,8 @@ The project collects no data and has no analytics. To work, the app does contact
 
 - **Private keys only.** Seed phrases and hardware wallets are not supported.
 - **No fee bump or replacement.** A transaction that stays unconfirmed is kept as Pending and tracked in the background.
-- **One batch at a time,** on one network. Within a batch, several wallets run in parallel. An interrupted batch continues only while its own network is selected.
-- **No bridge and no swap.** Assets stay on their network.
+- **One batch at a time.** Within a batch, several wallets run in parallel.
 - **Fee-on-transfer tokens:** the destination receives less than was sent. The app reports the received amount after the transfer, not in the preview.
-- **Complete token discovery without an API key** exists only on BNB Smart Chain and Ethereum. On the other networks the app checks public token lists, and you can add any token by its contract address.
 - **Free token discovery has a quota** of 100 wallets per hour and 100 tokens per wallet. The app tells you when it is reached. The shared public key of this source is meant for light use, so use your own key for regular work.
 - **Your own API keys:** the code for Binplorer, Moralis, Ankr and NodeReal keys follows their documentation and is tested with simulated responses only.
 - **USD prices** are for reference. Tokens without a price show "—" and are not included in totals.
@@ -222,8 +201,8 @@ npm run test:web       # tests of the core again, with the database and cryptogr
 npm run test:web:chrome # the web version in a real Chrome, on a simulated chain
 npm run build:site     # the website and the web version, in dist/site
 npm run preview:web    # opens that web version on this computer
-npm run test:fork      # full flow with real token contracts on a local fork of every main network
-npm run test:live      # only READS data from every built-in network
+npm run test:fork      # full flow with the real USDT and CAKE contracts on a local fork of BSC Mainnet
+npm run test:live      # only READS data from BSC Mainnet and Testnet
 npm run dev:server     # backend with automatic reload
 npm run dev:web        # frontend with automatic reload
 ```
@@ -234,8 +213,6 @@ No test sends a transaction to a public network or needs a real private key.
 server/        Backend: API, keys, RPC, token scan, transaction engine
   core/engine.ts    Fund gas → transfer → sweep, recovery after a crash
   core/planner.ts   Preview and checks before a transfer
-  core/networks.ts  Built-in networks: RPCs, tokens, limits, data sources
-  core/fees.ts      How networks charge fees besides gas
   core/gas.ts       Gas formulas, BigInt only
   core/vault.ts     Holds and encrypts private keys
   core/rpc.ts       Several RPCs, failover, rate limits
@@ -259,4 +236,4 @@ Released under the [MIT License](LICENSE). Third-party components and data sourc
 
 Use of this software is subject to the risks described in [DISCLAIMER.md](DISCLAIMER.md). Nothing in this repository is financial, investment, legal or tax advice.
 
-Ethereum, BNB Smart Chain, Base, Binance, PancakeSwap, the names of other networks and all other names belong to their owners. This project is independent and is not affiliated with or endorsed by them.
+BNB Smart Chain, BscScan, Binance, PancakeSwap and other names belong to their owners. This project is independent and is not affiliated with or endorsed by them.

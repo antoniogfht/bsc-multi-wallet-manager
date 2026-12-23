@@ -1,8 +1,8 @@
 {
   "name": "bsc-multi-wallet-manager",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "An open-source multi-wallet manager for EVM networks that runs on your own computer: token tracking, batch transfers, automated gas funding and sweep.",
+  "description": "An open-source local BNB Smart Chain multi-wallet manager with BEP-20 token tracking, batch transfers, automated gas funding, and BNB sweep.",
   "type": "module",
   "license": "MIT",
   "engines": {

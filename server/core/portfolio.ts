@@ -18,11 +18,9 @@ import type { BalanceQuery, ChainClient, TokenMetadata } from './chain.ts';
 import { transaction } from './db.ts';
 import type { Db } from './db.ts';
 import { AppError, errorMessage } from './errors.ts';
-import { fetchTokenList, INDEXERS, OPEN_EXPLORER_QUOTA, openBinance, openExplorer, SourceLimitError } from './indexers.ts';
-import type { FetchLike, OpenSource } from './indexers.ts';
+import { fetchPancakeTokens, INDEXERS, OPEN_BINPLORER_QUOTA, openBinance, openBinplorer, SourceLimitError } from './indexers.ts';
+import type { FetchLike } from './indexers.ts';
 import { log, redact } from './logger.ts';
-import { isCoinAsToken } from './networks.ts';
-import type { NetworkDef } from './networks.ts';
 import { fetchPrices } from './prices.ts';
 import { mapLimit, RateLimiter, WindowQuota } from './sync.ts';
 import type { QuotaWindow } from './sync.ts';
@@ -58,7 +56,7 @@ interface BalanceDbRow {
 export interface PortfolioDeps {
   db: Db;
   chain: (chainId: ChainId) => ChainClient;
-  network: (chainId: ChainId) => NetworkDef;
+  defaultTokens: (chainId: ChainId) => Address[];
   apiKey: (name: IndexerName) => string | null;
   discovery: () => { usePancakeList: boolean; useIndexers: boolean };
   hasKey: (address: Address) => boolean;
@@ -109,7 +107,7 @@ export class PortfolioService {
         redirect: 'error',
         signal: AbortSignal.any([this.#abort.signal, ...(init.signal ? [init.signal] : [])]),
       });
-    this.#openQuota = new WindowQuota(deps.openQuota ?? OPEN_EXPLORER_QUOTA);
+    this.#openQuota = new WindowQuota(deps.openQuota ?? OPEN_BINPLORER_QUOTA);
   }
 
   /** Stops the running scan when the app closes and waits until it releases the database. */
@@ -237,16 +235,12 @@ export class PortfolioService {
   async addCustomToken(chainId: ChainId, raw: string): Promise<TokenInfo> {
     if (!isAddress(raw, { strict: false })) throw new AppError('BAD_ADDRESS', 'Invalid contract address');
     const address = getAddress(raw);
-    if (isCoinAsToken(chainId, address)) {
-      const { nativeSymbol } = this.#d.network(chainId);
-      throw new AppError('COIN_AS_TOKEN', `This contract is ${nativeSymbol} itself in the form of a token. Transfer ${nativeSymbol} instead`);
-    }
     const chain = this.#d.chain(chainId);
     if (!(await chain.hasCode(address))) {
       throw new AppError('NOT_CONTRACT', 'This address is not a smart contract on the selected network');
     }
     const [meta] = await chain.tokenMetadata([address]);
-    if (!meta) throw new AppError('NOT_TOKEN', 'The contract has no valid decimals(), so it is not a token');
+    if (!meta) throw new AppError('NOT_TOKEN', 'The contract has no valid decimals(), so it is not a BEP-20 token');
     this.#saveTokens(chainId, [meta], 'custom');
     this.#d.db
       .prepare("UPDATE tokens SET hidden = 0, source = 'custom' WHERE chain_id = ? AND address = ?")
@@ -271,8 +265,9 @@ export class PortfolioService {
   }
 
   nativePrice(chainId: ChainId): string | null {
-    // Coins of test networks have no real value, so they get no USD value.
-    const row = this.#d.db.prepare('SELECT value FROM settings WHERE key = ?').get(`price:${chainId}`) as
+    // tBNB and simulated BNB have no real value, so they get no USD value.
+    if (chainId !== 56) return null;
+    const row = this.#d.db.prepare("SELECT value FROM settings WHERE key = 'bnb_price'").get() as
       | { value: string }
       | undefined;
     return row?.value ?? null;
@@ -359,14 +354,6 @@ export class PortfolioService {
     void this.scan(chainId, options).catch((err: unknown) => log.warn(`Balance scan failed: ${errorMessage(err)}`));
   }
 
-  /** Wallets whose balances were never read on this network. */
-  neverScanned(chainId: ChainId): Address[] {
-    const rows = this.#d.db
-      .prepare('SELECT address FROM wallets WHERE address NOT IN (SELECT wallet FROM wallet_scan WHERE chain_id = ?) ORDER BY position')
-      .all(chainId) as { address: Address }[];
-    return rows.map((r) => r.address);
-  }
-
   /** Scans wallets that were just imported. Queues them when another scan is running, so none is missed. */
   scanNewWallets(chainId: ChainId, wallets: Address[]): void {
     if (!this.#scan.running) {
@@ -432,7 +419,7 @@ export class PortfolioService {
 
   async #ensureDefaultTokens(chainId: ChainId, state: ScanState): Promise<void> {
     const known = new Set(this.listTokens(chainId).map((t) => t.address));
-    const missing = this.#d.network(chainId).defaultTokens.filter((a) => !known.has(a));
+    const missing = this.#d.defaultTokens(chainId).filter((a) => !known.has(a));
     if (missing.length === 0) return;
     state.phase = 'Loading popular tokens';
     const metas = await this.#d.chain(chainId).tokenMetadata(missing);
@@ -442,18 +429,16 @@ export class PortfolioService {
   async #discover(chainId: ChainId, wallets: Address[], state: ScanState): Promise<void> {
     const { usePancakeList, useIndexers } = this.#d.discovery();
     const chain = this.#d.chain(chainId);
-    const network = this.#d.network(chainId);
-    const { list, open, binance } = network.sources;
     /** Wallets fully listed by an indexer with the user's own API key in this scan; the free sources are not asked. */
     const listed = new Set<Address>();
 
     const indexers = useIndexers
-      ? INDEXERS.filter((ix) => ix.supports(network)).flatMap((ix) => {
+      ? INDEXERS.filter((ix) => ix.supports(chainId)).flatMap((ix) => {
           const key = this.#d.apiKey(ix.name);
           return key ? [{ ix, key }] : [];
         })
       : [];
-    if (!useIndexers && open) {
+    if (!useIndexers && chainId === 56) {
       state.warnings.push(
         'External data sources are off, so less common tokens will not appear on their own. Turn them on in Settings, under Find tokens in wallets.',
       );
@@ -469,7 +454,7 @@ export class PortfolioService {
         this.#abort.signal.throwIfAborted();
         try {
           await limiter?.take();
-          const found = await ix.discover(wallet, network, key, this.#fetch);
+          const found = await ix.discover(wallet, chainId, key, this.#fetch);
           await this.#linkTokens(chainId, chain, wallet, found, 'indexer');
           const truncated = found.length >= (ix.maxTokens ?? Infinity);
           this.#markListed(chainId, wallet, truncated);
@@ -487,15 +472,15 @@ export class PortfolioService {
     }
 
     // A Master Gas Wallet outside the managed list is not shown in the portfolio, so its address is not sent out.
-    const remaining = useIndexers && open ? wallets.filter((w) => !listed.has(w) && this.hasWallet(w)) : [];
+    const remaining = useIndexers && chainId === 56 ? wallets.filter((w) => !listed.has(w) && this.hasWallet(w)) : [];
     const { askBinance = true } = this.#d;
-    const binanceProblem = askBinance && binance && remaining.length > 0 ? await this.#askBinance(chainId, chain, remaining, state) : null;
+    const binanceProblem = askBinance && remaining.length > 0 ? await this.#askBinance(chainId, chain, remaining, state) : null;
 
-    if (usePancakeList && list) {
-      state.phase = `Checking the ${list.title}`;
+    if (usePancakeList && chainId === 56) {
+      state.phase = 'Checking the PancakeSwap token list';
       state.done = 0;
       try {
-        const candidates = (await fetchTokenList(list, chainId, this.#fetch)).filter((a) => !isCoinAsToken(chainId, a));
+        const candidates = await fetchPancakeTokens(chainId, this.#fetch);
         const queries: BalanceQuery[] = wallets.flatMap((wallet) => candidates.map((token) => ({ wallet, token })));
         state.total = queries.length;
         const balances = await chain.balances(queries, (n) => {
@@ -508,27 +493,19 @@ export class PortfolioService {
         });
         for (const [wallet, tokens] of perWallet) await this.#linkTokens(chainId, chain, wallet, tokens, 'list');
       } catch (err) {
-        state.warnings.push(`Could not check the ${list.title}: ${errorMessage(err)}`);
+        state.warnings.push(`Could not check the PancakeSwap token list: ${errorMessage(err)}`);
       }
     }
 
-    if (!network.isTest && !open && listed.size === 0) {
-      state.warnings.push(
-        INDEXERS.some((ix) => ix.supports(network))
-          ? `Only well-known tokens are found on ${network.name} without an API key. To find all of them, enter a Moralis or Ankr API key in Settings, or add a contract address on the Token portfolio page.`
-          : `Only well-known tokens are found on ${network.name}. If a token is missing, add its contract address on the Token portfolio page.`,
-      );
-    }
-
-    // This source is rate limited, so it runs last: known balances appear first, unknown tokens follow wallet by wallet.
-    if (open && remaining.length > 0) {
+    // Binplorer is rate limited, so it runs last: known balances appear first, unknown tokens follow wallet by wallet.
+    if (remaining.length > 0) {
       if (remaining.length > SHOW_PROGRESS_FROM) await this.refreshBalances(chainId, wallets, state);
-      const complete = await this.#askExplorer(openExplorer(open), chainId, chain, remaining, state);
+      const complete = await this.#askBinplorer(chainId, chain, remaining, state);
       if (binanceProblem && !complete) state.warnings.push(binanceProblem);
     }
   }
 
-  /** Returns a warning if some wallets failed. Worth reporting only when the block explorer could not list everything either. */
+  /** Returns a warning if some wallets failed. Worth reporting only when Binplorer could not list everything either. */
   async #askBinance(chainId: ChainId, chain: ChainClient, wallets: Address[], state: ScanState): Promise<string | null> {
     state.phase = `Finding tokens with ${openBinance.title}`;
     state.done = 0;
@@ -551,8 +528,8 @@ export class PortfolioService {
   }
 
   /** Lists every token of each wallet with the free source, within its limits. Returns true when every list is complete. */
-  async #askExplorer(source: OpenSource, chainId: ChainId, chain: ChainClient, wallets: Address[], state: ScanState): Promise<boolean> {
-    const { title, maxTokens = Infinity } = source;
+  async #askBinplorer(chainId: ChainId, chain: ChainClient, wallets: Address[], state: ScanState): Promise<boolean> {
+    const { title, maxTokens = Infinity } = openBinplorer;
     const checkedAt = new Map(
       (
         this.#d.db.prepare('SELECT wallet, checked_at FROM wallet_discovery WHERE chain_id = ?').all(chainId) as {
@@ -591,7 +568,7 @@ export class PortfolioService {
       state.phase = phase;
       this.#openQuota.take();
       try {
-        const found = await source.discover(wallet, this.#fetch);
+        const found = await openBinplorer.discover(wallet, this.#fetch);
         await this.#linkTokens(chainId, chain, wallet, found, 'indexer');
         this.#markListed(chainId, wallet, found.length >= maxTokens);
         if (found.length >= maxTokens) truncated++;
@@ -651,7 +628,7 @@ export class PortfolioService {
     tokens: Address[],
     source: TokenSource,
   ): Promise<void> {
-    const unknown = tokens.filter((t) => !this.getToken(chainId, t) && !isCoinAsToken(chainId, t));
+    const unknown = tokens.filter((t) => !this.getToken(chainId, t));
     if (unknown.length > 0) {
       const metas = await chain.tokenMetadata(unknown);
       this.#saveTokens(chainId, metas.filter((m) => m !== null), source);
@@ -685,7 +662,7 @@ export class PortfolioService {
     this.#saveBalances(chainId, queries, values);
   }
 
-  /** Quick update of the coin and one token for one wallet, used right after a transaction is confirmed. */
+  /** Quick update of BNB and one token for one wallet, used right after a transaction is confirmed. */
   async refreshPair(chainId: ChainId, wallet: Address, token: Address | null): Promise<void> {
     const queries: BalanceQuery[] = [{ wallet, token: null }, ...(token ? [{ wallet, token }] : [])];
     const values = await this.#d.chain(chainId).balances(queries);
@@ -725,8 +702,7 @@ export class PortfolioService {
   }
 
   async #refreshPrices(chainId: ChainId, state: ScanState): Promise<void> {
-    const { prices } = this.#d.network(chainId).sources;
-    if (!prices) return;
+    if (chainId !== 56) return;
     const { db } = this.#d;
     const held = new Set(
       (
@@ -740,14 +716,14 @@ export class PortfolioService {
       (t) => held.has(t.address) && (t.priceUpdatedAt === null || now - t.priceUpdatedAt > PRICE_TTL_MS),
     );
     state.phase = 'Updating prices';
-    const result = await fetchPrices(stale.map((t) => t.address), prices, this.#fetch);
+    const result = await fetchPrices(stale.map((t) => t.address), this.#fetch);
     state.warnings.push(...result.warnings);
     const save = db.prepare(
       'UPDATE tokens SET price_usd = ?, price_source = ?, price_updated_at = ? WHERE chain_id = ? AND address = ?',
     );
     transaction(db, () => {
       if (result.native) {
-        db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(`price:${chainId}`, result.native.usd);
+        db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('bnb_price', ?)").run(result.native.usd);
       }
       for (const t of stale) {
         const quote = result.tokens.get(t.address);

@@ -64,7 +64,7 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (chain_id, wallet, token)
   ) STRICT;
 
-  -- token = 'native' means the network's own coin.
+  -- token = 'native' means BNB.
   CREATE TABLE balances (
     chain_id INTEGER NOT NULL,
     wallet TEXT NOT NULL,
@@ -174,13 +174,6 @@ const MIGRATIONS: string[] = [
     truncated INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chain_id, wallet)
   ) STRICT;
-  `,
-  `
-  -- Gas and batch settings now belong to one network. Until here there was one set, used on BNB Smart Chain.
-  INSERT OR IGNORE INTO settings (key, value) SELECT 'network:56', value FROM settings WHERE key = 'app';
-  INSERT OR IGNORE INTO settings (key, value) SELECT 'network:97', value FROM settings WHERE key = 'app';
-  INSERT OR IGNORE INTO settings (key, value) SELECT 'price:56', value FROM settings WHERE key = 'bnb_price';
-  DELETE FROM settings WHERE key = 'bnb_price';
   `,
 ];
 

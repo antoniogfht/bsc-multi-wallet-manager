@@ -149,12 +149,12 @@ export const UI_VI = {
   'Failed': 'Thất bại',
   'In progress': 'Đang xử lý',
   'Skipped / cancelled': 'Bỏ qua / hủy',
-  '{coin} swept': '{coin} đã thu hồi',
-  '{coin} received': '{coin} ví đích đã nhận',
+  'BNB swept': 'BNB đã thu hồi',
+  'BNB received': 'BNB ví đích đã nhận',
   'Tokens received': 'Token đã nhận',
   'Total gas fees': 'Tổng phí gas',
   'Started': 'Bắt đầu',
-  'Sweep {coin} to Master Gas Wallet': 'Thu hồi {coin} về Master Gas Wallet',
+  'Sweep BNB to Master Gas Wallet': 'Thu hồi BNB về Master Gas Wallet',
   '{0} sent to': '{0} chuyển tới',
   'No private keys in memory': 'Chưa có private key trong bộ nhớ',
   'Import the source wallets again before you click Resume.': 'Hãy import lại ví nguồn trước khi bấm Tiếp tục.',
@@ -162,23 +162,23 @@ export const UI_VI = {
     'Hãy import lại ví nguồn và Master Gas Wallet trước khi bấm Tiếp tục.',
   'Results of transactions already broadcast are still checked automatically.':
     'Kết quả các giao dịch đã phát vẫn được đối chiếu tự động.',
-  '{0} {0|wallet has|wallets have} finished the token transfer and only the {coin} sweep is left. Continuing will not transfer the token again.':
-    '{0} ví đã chuyển token xong, chỉ còn bước thu hồi {coin}. Chạy tiếp sẽ không chuyển token lần nữa.',
+  '{0} {0|wallet has|wallets have} finished the token transfer and only the BNB sweep is left. Continuing will not transfer the token again.':
+    '{0} ví đã chuyển token xong, chỉ còn bước thu hồi BNB. Chạy tiếp sẽ không chuyển token lần nữa.',
   'Open Gas Manager': 'Mở Gas Manager',
-  '{0} {0|wallet|wallets} received {coin} but did not finish the token transfer. Retry, or sweep the {coin} back to the Master Gas Wallet.':
-    '{0} ví đã nhận {coin} nhưng chưa chuyển xong token. Hãy thử lại, hoặc thu hồi {coin} về Master Gas Wallet.',
+  '{0} {0|wallet|wallets} received BNB but did not finish the token transfer. Retry, or sweep the BNB back to the Master Gas Wallet.':
+    '{0} ví đã nhận BNB nhưng chưa chuyển xong token. Hãy thử lại, hoặc thu hồi BNB về Master Gas Wallet.',
   'received {0}': 'thực nhận {0}',
-  'Sweep {coin}': 'Thu hồi {coin}',
+  'Sweep BNB': 'Thu hồi BNB',
   'I have checked': 'Đã kiểm tra',
   'Send again a transaction with an unknown result?': 'Gửi lại giao dịch không rõ kết quả?',
   'Do not send': 'Chưa gửi',
   'Sending again': 'Đang gửi lại',
-  '{coin} was not transferred, send again': '{coin} chưa được chuyển, gửi lại',
+  'BNB was not transferred, send again': 'BNB chưa được chuyển, gửi lại',
   'Token was not transferred, send again': 'Token chưa được chuyển, gửi lại',
   'The app could not tell whether the earlier transfer succeeded.':
     'Ứng dụng không xác định được lần chuyển trước đã thành công hay chưa.',
-  'Open the source and destination wallets on a block explorer and look. If the {0} already arrived and you send again, the {0} may be transferred twice.':
-    'Hãy mở ví nguồn và ví đích trên trang block explorer để xem. Nếu {0} đã tới ví đích mà bạn vẫn gửi lại, {0} có thể bị chuyển hai lần.',
+  'Open the source and destination wallets on BscScan and look. If the {0} already arrived and you send again, the {0} may be transferred twice.':
+    'Hãy mở ví nguồn và ví đích trên BscScan để xem. Nếu {0} đã tới ví đích mà bạn vẫn gửi lại, {0} có thể bị chuyển hai lần.',
 
   // ---------- Preview and confirmation ----------
   'Transfer {0}': 'Chuyển {0}',
@@ -186,31 +186,31 @@ export const UI_VI = {
   'Eligible wallets': 'Ví đủ điều kiện',
   'Ineligible wallets': 'Ví không đủ điều kiện',
   'Gas price': 'Giá gas',
-  'Master Gas Wallet receives the {coin}': 'Master Gas Wallet nhận {coin}',
+  'Master Gas Wallet receives the BNB': 'Master Gas Wallet nhận BNB',
   'Gas fees': 'Phí gas',
   'Gas and Master Gas Wallet': 'Gas và Master Gas Wallet',
-  'Total {coin} to fund': 'Tổng {coin} cần cấp',
+  'Total BNB to fund': 'Tổng BNB cần cấp',
   'Total estimated gas': 'Tổng gas dự kiến',
-  'Current {coin} in Master Gas Wallet': '{coin} hiện có trong Master Gas Wallet',
+  'Current BNB in Master Gas Wallet': 'BNB hiện có trong Master Gas Wallet',
   'Master Gas Wallet after funding': 'Master Gas Wallet còn lại sau khi cấp',
   'Master Gas Wallet after the sweep': 'Master Gas Wallet sau khi thu hồi',
   'Master Gas Wallet reserve': 'Mức dự trữ của Master Gas Wallet',
-  'Fees are paid from the {coin} of each source wallet. The Master Gas Wallet is not used.':
-    'Phí trừ thẳng vào {coin} của từng ví nguồn, không dùng tới Master Gas Wallet.',
+  'Fees are paid from the BNB of each source wallet. The Master Gas Wallet is not used.':
+    'Phí trừ thẳng vào BNB của từng ví nguồn, không dùng tới Master Gas Wallet.',
   'The amount above is what the destination receives, after fees.':
     'Số lượng ở trên là số ví đích nhận được, đã trừ phí.',
-  'After the token transfer, all {coin} left in the source wallets goes to the Master Gas Wallet, including {coin} they held before.':
-    'Sau khi chuyển token, toàn bộ {coin} còn lại của ví nguồn sẽ về Master Gas Wallet, kể cả {coin} vốn có từ trước.',
-  'The Master Gas Wallet does not have enough {coin} to fund {0} {0|wallet|wallets}':
-    'Master Gas Wallet không đủ {coin} để cấp cho {0} ví',
-  'You can run the {0} eligible {0|wallet|wallets}, go back and select fewer, add {coin} to the Master Gas Wallet, or cancel.':
-    'Bạn có thể chạy {0} ví đủ điều kiện, quay lại để bớt ví, nạp thêm {coin} vào Master Gas Wallet, hoặc hủy.',
+  'After the token transfer, all BNB left in the source wallets goes to the Master Gas Wallet, including BNB they held before.':
+    'Sau khi chuyển token, toàn bộ BNB còn lại của ví nguồn sẽ về Master Gas Wallet, kể cả BNB vốn có từ trước.',
+  'The Master Gas Wallet does not have enough BNB to fund {0} {0|wallet|wallets}':
+    'Master Gas Wallet không đủ BNB để cấp cho {0} ví',
+  'You can run the {0} eligible {0|wallet|wallets}, go back and select fewer, add BNB to the Master Gas Wallet, or cancel.':
+    'Bạn có thể chạy {0} ví đủ điều kiện, quay lại để bớt ví, nạp thêm BNB vào Master Gas Wallet, hoặc hủy.',
   'Planned transactions': 'Giao dịch dự kiến',
   'Show only the {0} {0|wallet|wallets} with issues': 'Chỉ hiện {0} ví có vấn đề',
   '{0} amount': 'Số lượng {0}',
-  'Current {coin}': '{coin} hiện có',
-  '{coin} needed': '{coin} cần',
-  '{coin} to fund': '{coin} sẽ cấp',
+  'Current BNB': 'BNB hiện có',
+  'BNB needed': 'BNB cần',
+  'BNB to fund': 'BNB sẽ cấp',
   'Estimated fee': 'Phí dự kiến',
   'Check result': 'Kết quả kiểm tra',
   'Skipped': 'Bỏ qua',
@@ -229,14 +229,14 @@ export const UI_VI = {
   // ---------- Transaction and batch tables ----------
   'Fund gas': 'Cấp gas',
   'Transfer token': 'Chuyển token',
-  'Transfer {coin}': 'Chuyển {coin}',
+  'Transfer BNB': 'Chuyển BNB',
   'Signed, not broadcast': 'Đã ký, chưa phát',
   'Rejected': 'Bị từ chối',
   'Replaced': 'Bị thay thế',
   'No transactions yet': 'Chưa có giao dịch nào',
   'From': 'Từ',
   'To': 'Đến',
-  'Gas fee ({coin})': 'Phí gas ({coin})',
+  'Gas fee (BNB)': 'Phí gas (BNB)',
   'Action': 'Nội dung',
   'Planned': 'Dự kiến',
   'Wallets done': 'Ví thành công',
@@ -257,68 +257,12 @@ export const UI_VI = {
   'No wallet holds {0}': 'Không có ví nào đang giữ {0}',
   'No wallets found': 'Không tìm thấy ví',
 
-  // ---------- Networks ----------
-  'Network': 'Mạng lưới',
-  'Test networks': 'Mạng thử nghiệm',
-  'Test network': 'Mạng thử nghiệm',
-  'Add network': 'Thêm mạng',
-  'chain ID {0}': 'chain ID {0}',
-  'Now using {0}': 'Đang dùng mạng {0}',
-  'Remove this network': 'Gỡ mạng này',
-  'Remove {0}?': 'Gỡ mạng {0}?',
-  'You can change the network after the running batch ends.': 'Đổi mạng được sau khi đợt giao dịch đang chạy kết thúc.',
-  'Part of the fee on this network is known only after a transaction is sent. The app keeps a margin for it, so a very small amount of {coin} stays in each emptied wallet.':
-    'Một phần phí trên mạng này chỉ biết chính xác sau khi gửi giao dịch. Ứng dụng chừa sẵn một khoản dự phòng nên mỗi ví được rút hết sẽ còn lại một lượng {coin} rất nhỏ.',
-  'The network and its RPC are removed from the app. Your wallets, their assets and the transaction history are not touched. You can add the network again at any time.':
-    'Mạng và RPC của nó bị gỡ khỏi ứng dụng. Ví, tài sản và lịch sử giao dịch không bị ảnh hưởng. Bạn có thể thêm lại mạng này bất cứ lúc nào.',
-  'Change the network on the Dashboard': 'Đổi mạng ở trang Dashboard',
-  'Selected network': 'Mạng đang chọn',
-  'This batch belongs to {0}': 'Đợt giao dịch này thuộc mạng {0}',
-  'Switch to {0}': 'Chuyển sang {0}',
-  'Select that network to see and continue it.': 'Hãy chọn mạng đó để xem và chạy tiếp.',
-  'Allow networks of your own?': 'Cho phép mạng tự thêm?',
-  'Allow and reload the page': 'Cho phép và tải lại trang',
-  'For your protection, this page can contact only a fixed list of blockchain, token and price servers. The networks on the Dashboard all work that way.':
-    'Để bảo vệ bạn, trang này chỉ liên hệ được với một danh sách cố định gồm các máy chủ blockchain, token và giá. Các mạng có sẵn ở Dashboard đều chạy theo cách đó.',
-  'A network of your own needs a server that is not on that list, so the page must be allowed to contact any https address. The fixed list is one of the barriers against stolen keys: allow this only if you need another network. You can turn it off again in Settings.':
-    'Mạng tự thêm cần một máy chủ nằm ngoài danh sách đó, nên trang phải được phép liên hệ với mọi địa chỉ https. Danh sách cố định là một trong các lớp chống lộ khóa: chỉ cho phép khi bạn thật sự cần mạng khác. Bạn có thể tắt lại trong Cài đặt.',
-  'The page reloads, and your private keys are in memory only. Import them again afterwards, or create an encrypted vault first.':
-    'Trang sẽ tải lại, mà private key của bạn chỉ nằm trong bộ nhớ. Hãy import lại sau đó, hoặc tạo kho mã hóa trước.',
-  'The page reloads. Enter your vault password again afterwards.': 'Trang sẽ tải lại. Sau đó hãy nhập lại mật khẩu kho.',
-  'Find a public network': 'Tìm mạng công khai',
-  'Search by name, coin or chain ID. The list comes with the app.': 'Tìm theo tên, coin hoặc chain ID. Danh sách này có sẵn trong ứng dụng.',
-  'For example Berachain, Unichain or 130': 'Ví dụ Berachain, Unichain hoặc 130',
-  'Already in the list': 'Đã có trong danh sách',
-  'No network found. Enter its RPC URL below.': 'Không tìm thấy mạng. Hãy nhập RPC URL của mạng ở bên dưới.',
-  'An https address. It sees your wallet addresses and transactions, never your private keys. Use the one from the official website of the network, or your own.':
-    'Một địa chỉ https. Máy chủ này thấy địa chỉ ví và giao dịch của bạn, không bao giờ thấy private key. Hãy dùng địa chỉ lấy từ trang chính thức của mạng, hoặc của riêng bạn.',
-  'An https address that accepts requests from web pages. It sees your wallet addresses and transactions, never your private keys. Use the one from the official website of the network, or your own.':
-    'Một địa chỉ https chấp nhận yêu cầu từ trang web. Máy chủ này thấy địa chỉ ví và giao dịch của bạn, không bao giờ thấy private key. Hãy dùng địa chỉ lấy từ trang chính thức của mạng, hoặc của riêng bạn.',
-  'This RPC serves {0}, which is already in the list.': 'RPC này là của mạng {0}, đã có trong danh sách.',
-  'Chain ID {0} is {1}': 'Chain ID {0} là {1}',
-  'Chain ID {0} is not in the list of public networks': 'Chain ID {0} không có trong danh sách mạng công khai',
-  'The current gas price is {0} gwei. Fees are worked out automatically.': 'Giá gas hiện tại là {0} gwei. Cách tính phí được nhận biết tự động.',
-  'Make sure you know this network and trust its RPC. The current gas price is {0} gwei.':
-    'Hãy chắc chắn bạn biết rõ mạng này và tin tưởng RPC của nó. Giá gas hiện tại là {0} gwei.',
-  'Network name': 'Tên mạng',
-  'Coin symbol': 'Ký hiệu coin',
-  'Block explorer (optional)': 'Block explorer (tùy chọn)',
-  'Used for the links to transactions and addresses.': 'Dùng cho đường link tới giao dịch và địa chỉ.',
-  'The public name of chain ID {0} is {1} ({2}).': 'Tên công khai của chain ID {0} là {1} ({2}).',
-  'This is a test network': 'Đây là mạng thử nghiệm',
-  'Turn on only when its coins have no value. Private keys that are publicly known are then accepted.':
-    'Chỉ bật khi coin của mạng không có giá trị. Khi đó ứng dụng chấp nhận cả private key đã bị công khai.',
-  'Add and use this network': 'Thêm và dùng mạng này',
-  'Turn off and reload': 'Tắt và tải lại',
-  'Your own networks and RPCs are allowed, so this page may contact any https address. Turn this off to go back to the fixed list of servers. Networks you added are kept and hidden.':
-    'Mạng và RPC tự thêm đang được cho phép, nên trang này liên hệ được với mọi địa chỉ https. Tắt đi để quay về danh sách máy chủ cố định. Các mạng bạn đã thêm vẫn được giữ và tạm ẩn.',
-
   // ---------- Dashboard ----------
   'Import source wallets': 'Import ví nguồn',
   'Paste a list of private keys or choose a TXT or CSV file.': 'Dán danh sách private key hoặc chọn file TXT, CSV.',
   'Choose a Master Gas Wallet to fund gas': 'Chọn Master Gas Wallet để cấp gas',
-  'This wallet sends {coin} to the source wallets and gets the leftover {coin} back.':
-    'Ví này trả {coin} cho các ví nguồn và nhận lại {coin} dư.',
+  'This wallet sends BNB to the source wallets and gets the leftover BNB back.':
+    'Ví này trả BNB cho các ví nguồn và nhận lại BNB dư.',
   'Create an encrypted vault (optional)': 'Tạo kho mã hóa (tùy chọn)',
   'Without it, private keys are gone when the app closes.': 'Không tạo thì private key mất khi tắt ứng dụng.',
   'Add an indexer API key (optional)': 'Thêm API key indexer (tùy chọn)',
@@ -340,8 +284,8 @@ export const UI_VI = {
   'The last scan failed': 'Lần quét gần nhất bị lỗi',
   'Total wallets': 'Tổng số ví',
   '{0} {0|key|keys} in memory': '{0} khóa trong bộ nhớ',
-  'Total {coin}': 'Tổng {coin}',
-  'Test {coin}': '{coin} thử nghiệm',
+  'Total BNB': 'Tổng BNB',
+  'Test BNB': 'BNB thử nghiệm',
   'Total token value': 'Tổng giá trị token',
   '{0} {0|token|tokens} without a price not included': 'Chưa tính {0} token không có giá',
   'Token types': 'Số loại token',
@@ -355,9 +299,9 @@ export const UI_VI = {
 
   // ---------- Wallets ----------
   'Wallet {0}': 'Ví số {0}',
-  '{coin} balance not read yet': 'Chưa đọc được số dư {coin}',
+  'BNB balance not read yet': 'Chưa đọc được số dư BNB',
   'updated {0}': 'cập nhật {0}',
-  'This wallet holds no known tokens': 'Ví này không giữ token nào đã biết',
+  'This wallet holds no known BEP-20 tokens': 'Ví này không giữ token BEP-20 nào đã biết',
   'Label saved': 'Đã lưu nhãn',
   'Edit wallet label': 'Đổi nhãn ví',
   'Save label': 'Lưu nhãn',
@@ -409,7 +353,7 @@ export const UI_VI = {
   'No wallets match the filter': 'Không có ví nào khớp bộ lọc',
 
   // ---------- Token portfolio ----------
-  'Token list': 'Danh sách token',
+  'PancakeSwap': 'PancakeSwap',
   'Indexer': 'Indexer',
   'Popular token': 'Token phổ biến',
   'Added by you': 'Tự thêm',
@@ -462,40 +406,40 @@ export const UI_VI = {
   // ---------- Batch transfer ----------
   'Full balance': 'Toàn bộ số dư',
   'Transfers all of the token in each wallet.': 'Chuyển hết token trong từng ví.',
-  'Transfers all {coin} in each wallet, minus the gas fee. Source wallets end at 0.':
-    'Chuyển hết {coin} trong từng ví, chỉ trừ phí gas. Ví nguồn về 0.',
+  'Transfers all BNB in each wallet, minus the gas fee. Source wallets end at 0.':
+    'Chuyển hết BNB trong từng ví, chỉ trừ phí gas. Ví nguồn về 0.',
   'Fixed amount': 'Số lượng cố định',
   'Every wallet transfers the same amount.': 'Mỗi ví chuyển cùng một số lượng.',
-  'Every wallet transfers the same amount of {coin}, with the gas fee on top.':
-    'Mỗi ví chuyển cùng một số {coin}, phí gas tính thêm bên ngoài.',
+  'Every wallet transfers the same amount of BNB, with the gas fee on top.':
+    'Mỗi ví chuyển cùng một số BNB, phí gas tính thêm bên ngoài.',
   'Only wallets above a minimum': 'Chỉ ví vượt mức tối thiểu',
   'Transfers all of the token from wallets whose balance is above the minimum you set.':
     'Chuyển hết token ở những ví có số dư lớn hơn mức bạn đặt.',
-  'Transfers all {coin} from wallets whose balance is above the minimum you set.':
-    'Chuyển hết {coin} ở những ví có số dư lớn hơn mức bạn đặt.',
+  'Transfers all BNB from wallets whose balance is above the minimum you set.':
+    'Chuyển hết BNB ở những ví có số dư lớn hơn mức bạn đặt.',
   'Transaction preview': 'Xem trước giao dịch',
-  'Choose {coin} or a token to continue': 'Chọn {coin} hoặc token để tiếp tục',
+  'Choose BNB or a token to continue': 'Chọn BNB hoặc token để tiếp tục',
   'Select at least one source wallet': 'Chọn ít nhất một ví nguồn',
   'Enter a destination wallet to continue': 'Nhập ví đích để tiếp tục',
-  'Enter the {coin} amount': 'Nhập số lượng {coin}',
+  'Enter the BNB amount': 'Nhập số lượng BNB',
   'Enter the token amount': 'Nhập số lượng token',
   'Enter the minimum balance': 'Nhập mức số dư tối thiểu',
   'Batch token transfer': 'Chuyển token hàng loạt',
   'A batch is running. You can still create a preview, but you can run it only after that batch finishes.':
     'Đang có một đợt giao dịch chạy. Bạn vẫn tạo được bản xem trước, nhưng chỉ chạy được sau khi đợt kia xong.',
-  '{coin} or token': '{coin} hoặc token',
+  'BNB or token': 'BNB hoặc token',
   'Asset to transfer': 'Loại tài sản cần chuyển',
-  'Choose {coin} or a token held by your wallets': 'Chọn {coin} hoặc token đang có trong ví',
-  '{coin}: {0} in {1} {1|wallet|wallets}': '{coin}: {0} trong {1} ví',
+  'Choose BNB or a token held by your wallets': 'Chọn BNB hoặc token đang có trong ví',
+  'BNB: {0} in {1} {1|wallet|wallets}': 'BNB: {0} trong {1} ví',
   ' (suspicious)': ' (đáng ngờ)',
   '{0}: {1} in {2} {2|wallet|wallets}{3}': '{0}: {1} trong {2} ví{3}',
   'Or enter another contract': 'Hoặc nhập contract khác',
   'Use': 'Dùng',
   '{0}, {1} {1|decimal|decimals}, contract': '{0}, {1} số thập phân, contract',
-  'The native coin of {0}, not a wrapped token such as W{coin}.': 'Coin gốc của {0}, không phải token bọc như W{coin}.',
+  'The native BNB coin of {0}, not the WBNB token.': 'Đồng BNB gốc của {0}, không phải token WBNB.',
   'This token name looks like a scam. Do not open any link in a token name.':
     'Tên token có dấu hiệu lừa đảo. Không truy cập đường link trong tên token.',
-  'Choose {coin} or a token to see the wallets holding it': 'Chọn {coin} hoặc token để xem các ví đang giữ',
+  'Choose BNB or a token to see the wallets holding it': 'Chọn BNB hoặc token để xem các ví đang giữ',
   'Destination and amount': 'Ví đích và số lượng',
   'Paste the address, then compare all of it, not just the first and last few characters.':
     'Dán địa chỉ rồi so lại toàn bộ, không chỉ vài ký tự đầu và cuối.',
@@ -506,17 +450,17 @@ export const UI_VI = {
   'Minimum balance{0}': 'Số dư tối thiểu{0}',
   'For example 0.001': 'Ví dụ 0.001',
   'For example 10': 'Ví dụ 10',
-  'Each wallet pays its own fee in {coin}. The Master Gas Wallet is not needed, and there is no gas funding or sweep.':
-    'Mỗi ví tự trả phí bằng {coin} của chính nó. Không cần Master Gas Wallet, không cấp gas và không thu hồi.',
-  'The Master Gas Wallet is selected as a source wallet. After this transfer it may have no {coin} left to fund gas.':
-    'Master Gas Wallet đang được chọn làm ví nguồn. Chuyển đi thì Master Gas Wallet có thể không còn {coin} để cấp gas.',
+  'Each wallet pays its own fee in BNB. The Master Gas Wallet is not needed, and there is no gas funding or sweep.':
+    'Mỗi ví tự trả phí bằng BNB của chính nó. Không cần Master Gas Wallet, không cấp gas và không thu hồi.',
+  'The Master Gas Wallet is selected as a source wallet. After this transfer it may have no BNB left to fund gas.':
+    'Master Gas Wallet đang được chọn làm ví nguồn. Chuyển đi thì Master Gas Wallet có thể không còn BNB để cấp gas.',
   'Set up': 'Cấu hình',
-  'No Master Gas Wallet is set, so {coin} cannot be funded automatically.':
-    'Chưa có Master Gas Wallet nên không tự cấp được {coin}.',
-  'Fund {coin} automatically for wallets short of gas': 'Tự cấp {coin} cho ví thiếu gas',
+  'No Master Gas Wallet is set, so BNB cannot be funded automatically.':
+    'Chưa có Master Gas Wallet nên không tự cấp được BNB.',
+  'Fund BNB automatically for wallets short of gas': 'Tự cấp BNB cho ví thiếu gas',
   'Funds only the missing amount plus the buffer.': 'Chỉ cấp đúng phần còn thiếu cộng dự phòng.',
-  'Sweep leftover {coin} back to the Master Gas Wallet automatically': 'Tự thu hồi {coin} dư về Master Gas Wallet',
-  'This includes {coin} the source wallets already held.': 'Thu hồi cả {coin} vốn có sẵn trong ví nguồn.',
+  'Sweep leftover BNB back to the Master Gas Wallet automatically': 'Tự thu hồi BNB dư về Master Gas Wallet',
+  'This includes BNB the source wallets already held.': 'Thu hồi cả BNB vốn có sẵn trong ví nguồn.',
   'Wallets processed in parallel': 'Số ví xử lý song song',
   'Preview {0} {0|wallet|wallets}': 'Xem trước {0} ví',
   'This step only reads data from {0}. No transaction is sent.':
@@ -534,31 +478,31 @@ export const UI_VI = {
   'The key stays in memory only and is gone when the app closes.': 'Khóa chỉ nằm trong bộ nhớ và mất khi tắt ứng dụng.',
   'No wallet has its key in memory.': 'Chưa có ví nào có khóa trong bộ nhớ.',
   'Choose a wallet': 'Chọn ví',
-  'Use a separate wallet with just enough {coin} for gas. Do not use a wallet that holds large assets.':
-    'Nên dùng một ví riêng và chỉ nạp lượng {coin} đủ trả gas. Không dùng ví chứa tài sản lớn.',
+  'Use a separate wallet with just enough BNB for gas. Do not use a wallet that holds large assets.':
+    'Nên dùng một ví riêng và chỉ nạp lượng BNB đủ trả gas. Không dùng ví chứa tài sản lớn.',
   'Change wallet': 'Đổi ví',
   'Master Gas Wallet removed': 'Đã gỡ Master Gas Wallet',
   'Remove': 'Gỡ',
-  '{coin} balance': 'Số dư {coin}',
+  'BNB balance': 'Số dư BNB',
   'Current gas price': 'Giá gas hiện tại',
-  'Fee for one token transfer': 'Phí một lần chuyển token',
-  '{coin}, based on 65,000 gas. The preview shows the real figure.':
-    '{coin}, tính theo 65.000 gas. Con số thật nằm ở bản xem trước.',
+  'Fee for one BEP-20 transfer': 'Phí một lần chuyển BEP-20',
+  'BNB, based on 65,000 gas. The preview shows the real figure.':
+    'BNB, tính theo 65.000 gas. Con số thật nằm ở bản xem trước.',
   'The key of the Master Gas Wallet is not in memory. Click Change wallet to enter it again.':
     'Khóa của Master Gas Wallet không có trong bộ nhớ. Bấm Đổi ví để nhập lại.',
-  'The balance of the Master Gas Wallet is not above the reserve, so it cannot fund gas yet. Add more {coin}.':
-    'Số dư Master Gas Wallet không cao hơn mức dự trữ nên chưa cấp được gas. Hãy nạp thêm {coin}.',
-  'The Master Gas Wallet funds {coin} to source wallets that are short of gas and gets the leftover {coin} back after the token transfer.':
-    'Master Gas Wallet cấp {coin} cho các ví nguồn thiếu gas và nhận lại {coin} dư sau khi chuyển token xong.',
+  'The balance of the Master Gas Wallet is not above the reserve, so it cannot fund gas yet. Add more BNB.':
+    'Số dư Master Gas Wallet không cao hơn mức dự trữ nên chưa cấp được gas. Hãy nạp thêm BNB.',
+  'The Master Gas Wallet funds BNB to source wallets that are short of gas and gets the leftover BNB back after the token transfer.':
+    'Master Gas Wallet cấp BNB cho các ví nguồn thiếu gas và nhận lại BNB dư sau khi chuyển token xong.',
   'Gas funding and sweep': 'Cấp gas và thu hồi',
   'The default when you create a new batch.': 'Giá trị mặc định khi tạo đợt mới.',
   'Sweep even when the token transfer fails': 'Thu hồi cả khi chuyển token thất bại',
   'When on, retrying a failed wallet needs gas funding again.': 'Bật thì muốn thử lại ví lỗi sẽ phải cấp gas lần nữa.',
-  'Minimum {coin} kept in Master Gas Wallet': 'Mức {coin} tối thiểu giữ lại ở Master Gas Wallet',
+  'Minimum BNB kept in Master Gas Wallet': 'Mức BNB tối thiểu giữ lại ở Master Gas Wallet',
   'Gas funding never takes the Master Gas Wallet below this level.':
     'Không bao giờ cấp gas làm Master Gas Wallet xuống dưới mức này.',
-  '{coin} buffer': 'Dự phòng {coin}',
-  'Added to the {coin} needed': 'Cộng vào lượng {coin} cần',
+  'BNB buffer': 'Dự phòng BNB',
+  'Added to the BNB needed': 'Cộng vào lượng BNB cần',
   'Gas limit buffer': 'Dự phòng gas limit',
   'Added to the estimated gas': 'Cộng vào gas ước tính',
   'Gas price vs. network': 'Giá gas so với mạng',
@@ -566,10 +510,10 @@ export const UI_VI = {
   'Minimum gas price (gwei)': 'Giá gas tối thiểu (gwei)',
   'Maximum gas price (gwei)': 'Giá gas tối đa (gwei)',
   'Above this, the app stops and does not send': 'Vượt mức này thì dừng, không gửi',
-  'Sweep {coin} from source wallets': 'Thu hồi {coin} từ ví nguồn',
+  'Sweep BNB from source wallets': 'Thu hồi BNB từ ví nguồn',
   'Set Master Gas Wallet first': 'Cần đặt Master Gas Wallet trước',
   'Select wallets to sweep': 'Chọn ví để thu hồi',
-  '{coin} sweep preview': 'Xem trước thu hồi {coin}',
+  'BNB sweep preview': 'Xem trước thu hồi BNB',
   'Master Gas Wallet is ready': 'Master Gas Wallet sẵn sàng',
   'Gas funding and sweep history': 'Lịch sử cấp gas và thu hồi',
   'Sweep': 'Thu hồi',
@@ -582,7 +526,7 @@ export const UI_VI = {
   'Search transactions': 'Tìm giao dịch',
   'Transaction type': 'Loại giao dịch',
   'All types': 'Mọi loại',
-  'Transfer token, {coin}': 'Chuyển token, {coin}',
+  'Transfer token, BNB': 'Chuyển token, BNB',
   'All statuses': 'Mọi trạng thái',
   'History': 'Lịch sử',
 
@@ -591,6 +535,7 @@ export const UI_VI = {
   'In memory only': 'Chỉ trong bộ nhớ',
   'From the .env file': 'Từ file .env',
   'Network and RPC': 'Mạng và RPC',
+  'Blockchain network': 'Mạng blockchain',
   'Test network, tokens have no real value.': 'Mạng thử nghiệm, token không có giá trị thật.',
   'Transactions use real assets.': 'Giao dịch dùng tài sản thật.',
   'Network changed': 'Đã đổi mạng',
@@ -624,19 +569,14 @@ export const UI_VI = {
   'Save': 'Lưu',
   'Deleted the {0} API key': 'Đã xóa API key {0}',
   'Find tokens in wallets': 'Tìm token trong ví',
-  'Check against the {0}': 'Đối chiếu {0}',
-  'Check against public token lists': 'Đối chiếu danh sách token công khai',
+  'Check against the PancakeSwap token list': 'Đối chiếu danh sách token PancakeSwap',
   'No API key needed. Finds only tokens that are on the list.':
     'Không cần API key. Chỉ tìm được token có trong danh sách.',
   'List every token through external data sources': 'Liệt kê mọi token qua nguồn dữ liệu bên ngoài',
-  'No API key needed: uses {0}. Your wallet addresses are sent there. Private keys are not.':
-    'Không cần API key: dùng {0}. Địa chỉ ví của bạn sẽ được gửi tới đó, private key thì không.',
-  'No free source covers {0}. With an API key below, your wallet addresses are sent to that provider. Private keys are not.':
-    'Không có nguồn miễn phí nào cho mạng {0}. Khi có API key bên dưới, địa chỉ ví của bạn sẽ được gửi tới nhà cung cấp đó, private key thì không.',
-  'No source can list every token on {0}. Add missing tokens by contract address on the Token portfolio page.':
-    'Không có nguồn nào liệt kê được mọi token trên mạng {0}. Hãy thêm token còn thiếu bằng contract address ở trang Danh mục token.',
-  'The free version of {0} allows 20 wallets per minute, 100 wallets per hour and 100 tokens per wallet. If you have more wallets, enter an API key below for a faster and fuller scan.':
-    'Bản miễn phí của {0} giới hạn 20 ví mỗi phút, 100 ví mỗi giờ và 100 token mỗi ví. Nếu bạn có nhiều ví hơn, hãy nhập một API key bên dưới để quét nhanh và đủ hơn.',
+  'No API key needed: uses Binplorer and Binance Web3. Your wallet addresses are sent to these providers. Private keys are not.':
+    'Không cần API key: dùng Binplorer và Binance Web3. Địa chỉ ví của bạn sẽ được gửi tới các nhà cung cấp này, private key thì không.',
+  'The free version of Binplorer allows 20 wallets per minute, 100 wallets per hour and 100 tokens per wallet. If you have more wallets, enter an API key below for a faster and fuller scan.':
+    'Bản miễn phí của Binplorer giới hạn 20 ví mỗi phút, 100 ví mỗi giờ và 100 token mỗi ví. Nếu bạn có nhiều ví hơn, hãy nhập một API key bên dưới để quét nhanh và đủ hơn.',
   'Batch transactions': 'Giao dịch hàng loạt',
   'Parallel wallets': 'Số ví song song',
   'Lower this if the RPC reports a rate limit': 'Giảm xuống nếu RPC báo quá giới hạn',
@@ -692,13 +632,10 @@ export const UI_VI = {
     'Trình duyệt này không cho trang lưu dữ liệu. Cửa sổ ẩn danh thường chặn việc này. Hãy dùng cửa sổ thường trên Chrome, Edge, Firefox hoặc Safari bản mới.',
   'Your saved data could not be opened. Nothing was deleted. Details: {0}': 'Không mở được dữ liệu đã lưu. Không có gì bị xóa. Chi tiết: {0}',
   'Try again': 'Thử lại',
-  'This app has a new address: evm-wallet-manager.pages.dev': 'Ứng dụng đã có địa chỉ mới: evm-wallet-manager.pages.dev',
-  'Wallets and history saved at this old address stay here, they do not move by themselves. To switch, import your private keys at the new address. After that, delete the encrypted vault here in Settings.':
-    'Ví và lịch sử đã lưu ở địa chỉ cũ này vẫn nằm lại đây, không tự chuyển theo. Muốn đổi sang địa chỉ mới, hãy import private key ở đó. Xong thì xóa kho mã hóa ở đây trong Cài đặt.',
-  'Transactions use real assets and cannot be reversed. Try one wallet with a small amount first.':
-    'Giao dịch dùng tài sản thật và không thể đảo ngược. Hãy thử một ví với số tiền nhỏ trước.',
-  'Transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at evm-wallet-manager.pages.dev.':
-    'Giao dịch dùng tài sản thật và không thể đảo ngược. Hãy thử một ví với số tiền nhỏ trước. Chỉ nhập private key tại evm-wallet-manager.pages.dev.',
+  'Web version on BSC Mainnet: transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at bsc-wallet-manager.pages.dev.':
+    'Bản web trên BSC Mainnet: giao dịch dùng tài sản thật và không thể đảo ngược. Hãy thử một ví với số tiền nhỏ trước. Chỉ nhập private key tại bsc-wallet-manager.pages.dev.',
+  'No API key needed: uses Binplorer. Your wallet addresses are sent to this provider. Private keys are not.':
+    'Không cần API key: dùng Binplorer. Địa chỉ ví của bạn sẽ được gửi tới nhà cung cấp này, private key thì không.',
   'Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.':
     'Giữ tab này mở cho tới khi đợt chạy xong. Nếu lỡ đóng, hãy mở lại trang, nạp lại khóa rồi bấm Resume.',
   'The keys will be encrypted with your vault password and saved in this browser.':

@@ -65,7 +65,7 @@ async function main(): Promise<void> {
     { mode: 0o600 },
   );
   services.startBackground();
-  log.info(`EVM Multi-Wallet Manager v${APP_VERSION} is running at ${url.replace('http://', '')}`);
+  log.info(`BSC Multi-Wallet Manager v${APP_VERSION} is running at ${url.replace('http://', '')}`);
 
   process.on('SIGINT', () => void shutdown());
   process.on('SIGTERM', () => void shutdown());

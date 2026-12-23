@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title EVM Multi-Wallet Manager - STOP
+title BSC Multi-Wallet Manager - STOP
 cd /d "%~dp0"
 set "PATH=%ProgramFiles%\nodejs;%LOCALAPPDATA%\Programs\nodejs;%PATH%"
 where node >nul 2>nul

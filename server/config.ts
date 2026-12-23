@@ -11,8 +11,7 @@ export interface Config {
   webDir: string;
   /** Enables the simulated network 31337. Only for the demo and the tests. */
   localRpcUrl: string | null;
-  /** By chain ID. */
-  envRpcUrls: Record<number, string[]>;
+  envRpcUrls: { 56: string[]; 97: string[] };
   envApiKeys: Record<IndexerName, string | null>;
 }
 
@@ -27,16 +26,6 @@ const text = (v: string | undefined): string | null => {
   return t ? t : null;
 };
 
-/** RPC_URLS_<chain ID>, for example RPC_URLS_8453. The two older names for BNB Smart Chain still work. */
-function rpcUrlsFrom(env: NodeJS.ProcessEnv): Record<number, string[]> {
-  const urls: Record<number, string[]> = { 56: list(env['BSC_RPC_URLS']), 97: list(env['BSC_TESTNET_RPC_URLS']) };
-  for (const [name, value] of Object.entries(env)) {
-    const id = Number(/^RPC_URLS_(\d+)$/.exec(name)?.[1] ?? 0);
-    if (id > 0) urls[id] = [...(urls[id] ?? []), ...list(value)];
-  }
-  return urls;
-}
-
 export function loadConfig(): Config {
   const envFile = join(ROOT_DIR, '.env');
   if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -47,7 +36,7 @@ export function loadConfig(): Config {
     dataDir: resolve(ROOT_DIR, env['DATA_DIR'] ?? 'data'),
     webDir: join(ROOT_DIR, 'dist', 'web'),
     localRpcUrl: text(env['LOCAL_RPC_URL']),
-    envRpcUrls: rpcUrlsFrom(env),
+    envRpcUrls: { 56: list(env['BSC_RPC_URLS']), 97: list(env['BSC_TESTNET_RPC_URLS']) },
     envApiKeys: {
       moralis: text(env['MORALIS_API_KEY']),
       ankr: text(env['ANKR_API_KEY']),

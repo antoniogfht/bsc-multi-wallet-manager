@@ -33,13 +33,6 @@ npm run check
 - Every log message goes through `server/core/logger.ts`.
 - New dependencies need a good reason. They must have a permissive license and a pinned version.
 
-### Adding a built-in network
-
-1. Add it to `server/core/networks.ts` with public RPCs that accept requests from web pages, and with token addresses from an official source.
-2. Compare real transactions with the fee model: the balance of a sender before and after a block, minus the amount sent, must equal the predicted fee.
-3. Run `npm run test:live -- <chain ID>` and `npm run test:fork -- <chain ID>`.
-4. Add the hosts to [PRIVACY.md](PRIVACY.md).
-
 ### Rules for transaction code
 
 1. Sign, save to the database, then broadcast, in this order.
@@ -64,8 +57,8 @@ Commit messages are short and in the imperative mood: `Fix duplicate transfer af
 | --- | --- |
 | `npm run test:unit` | Pure functions, vault, translations |
 | `npm run test:integration` | The whole app against a local EVM (Anvil) |
-| `npm run test:fork` | Real token contracts on a local fork of every main network, needs Internet access. Add chain IDs to test only those: `npm run test:fork -- 8453` |
-| `npm run test:live` | Reads public data from every built-in network, sends nothing |
+| `npm run test:fork` | Real token contracts on a local fork, needs Internet access |
+| `npm run test:live` | Reads public data from BSC, sends nothing |
 
 Tests must generate random wallets or use the well-known Anvil test keys. They must never send a transaction to a public network and never need real funds. Continuous integration runs the type check, the linter, the unit and integration tests and the build.
 

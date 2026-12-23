@@ -108,7 +108,7 @@ if (major < MIN_NODE) {
   fail(`Node.js ${MIN_NODE} or newer is required, this computer has ${process.versions.node}.\n        Update it at https://nodejs.org or run: winget upgrade OpenJS.NodeJS.LTS`);
 }
 
-console.log(demo ? 'EVM Multi-Wallet Manager, demo mode' : 'EVM Multi-Wallet Manager');
+console.log(demo ? 'BSC Multi-Wallet Manager, demo mode' : 'BSC Multi-Wallet Manager');
 const current = demo ? null : readRuntime();
 if (await isAlive(current)) {
   console.log(`The app is already running at ${current.url}`);

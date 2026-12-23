@@ -6,7 +6,7 @@ import { AddressText, Button, copyText, Dialog, Empty, Field, IconButton, Loadin
 import { api, downloadExport } from '../lib/api.ts';
 import { ago, bnb, compareBig, exactUnits, shortUnits, usd } from '../lib/format.ts';
 import { useAction, usePortfolio, useReadyState, useWallets } from '../lib/hooks.ts';
-import { coin, say, tokenName, tr } from '../lib/i18n.ts';
+import { say, tokenName, tr } from '../lib/i18n.ts';
 
 type SortKey = 'index' | 'bnb' | 'usd' | 'tokens';
 const COMPARE: Record<SortKey, (a: WalletRow, b: WalletRow) => number> = {
@@ -25,10 +25,10 @@ function Holdings({ wallet, tokens, onClose }: { wallet: WalletRow; tokens: Port
     <Dialog title={wallet.label || tr('Wallet {0}', wallet.index)} wide onClose={onClose}>
       <AddressText value={wallet.address} full />
       <p className="num mt-2 mb-4 text-dim">
-        {wallet.bnb === null ? tr('{coin} balance not read yet') : `${bnb(wallet.bnb, 8)} ${coin}`}, {tr('updated {0}', ago(wallet.updatedAt))}
+        {wallet.bnb === null ? tr('BNB balance not read yet') : `${bnb(wallet.bnb, 8)} BNB`}, {tr('updated {0}', ago(wallet.updatedAt))}
       </p>
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-dim">{tr('This wallet holds no known tokens')}</p>
+        <p className="py-6 text-center text-dim">{tr('This wallet holds no known BEP-20 tokens')}</p>
       ) : (
         <TableFrame>
           <table className="data-table">
@@ -252,7 +252,7 @@ export function WalletsPage() {
                   </th>
                   <th aria-sort={ariaSort('index')}>{sortable('index', tr('No.'))}</th>
                   <th>{tr('Wallet address')}</th>
-                  <th className="right" aria-sort={ariaSort('bnb')}>{sortable('bnb', coin)}</th>
+                  <th className="right" aria-sort={ariaSort('bnb')}>{sortable('bnb', 'BNB')}</th>
                   <th className="right" aria-sort={ariaSort('usd')}>{sortable('usd', tr('Total USD'))}</th>
                   <th className="right" aria-sort={ariaSort('tokens')}>{sortable('tokens', tr('Token types'))}</th>
                   <th>{tr('Status')}</th>

@@ -2,28 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] - 2026-12-23
-
-The app is now called **EVM Multi-Wallet Manager**. Your data, wallets and settings from version 1 are kept.
+## [Unreleased]
 
 ### Added
 
-- **Many networks.** Choose the network on the Dashboard: BNB Smart Chain, Ethereum, Base, Arbitrum One, OP Mainnet, Polygon, Avalanche, opBNB, Linea, Scroll, Gnosis, Celo and Sonic. The Windows app also has BNB Smart Chain Testnet and Ethereum Sepolia.
-- **Add any other EVM network** by its RPC, with a search in a list of about 700 public networks. A network whose fees cannot be predicted is refused.
-- Layer 1 fees of OP Stack networks and Scroll, and the changing gas of Arbitrum One, are part of the preview, the gas funding and the sweep.
-- The gas of every coin transfer is requested from the network. This prepares the app for networks where a transfer to a wallet that was never used costs more than 21,000 gas, as on Ethereum Sepolia.
-- Gas and batch settings are kept separately for every network. The settings from version 1 are used for BNB Smart Chain and its Testnet.
-- Token discovery on Ethereum through Ethplorer, and token lists of Uniswap and CoinGecko.
-- `RPC_URLS_<chain ID>` in `.env`, for every built-in network.
-- Web version: the same app, running completely in the browser, with nothing to install. The data stays in the browser. Networks of your own can be added after you allow the page to contact servers outside its fixed list.
+- Web version for BSC Mainnet: the same app, running completely in the browser, with nothing to install. The data stays in the browser.
 - Project website in English and Vietnamese, in the `site` folder.
-
-### Changed
-
-- The web version has a new address, <https://evm-wallet-manager.pages.dev/app/>. The old one, `bsc-wallet-manager.pages.dev/app/`, stays open for wallets saved there.
-- The network is chosen on the Dashboard instead of in Settings.
-- A batch can be started, resumed or retried only while its own network is selected.
-- `1rpc.io` is no longer used, because it often refused requests.
 
 ### Fixed
 

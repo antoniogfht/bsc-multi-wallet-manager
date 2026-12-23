@@ -12,8 +12,6 @@ Page **Wallets → Import wallets**.
 4. Click **Import … wallets**.
 5. Click **Scan for new tokens** to find the tokens in your wallets.
 
-You import a wallet once. It then appears on every network, because a private key has the same address on all EVM networks.
-
 Keys are hidden in the input box and are never shown again after the import.
 
 ## Format

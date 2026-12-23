@@ -160,12 +160,6 @@ export class Rig {
     this.services.engine.recover();
   }
 
-  /** Closes the app normally and opens it again on the same files. */
-  async restart(options: ServiceOptions = {}): Promise<void> {
-    await this.services.close();
-    this.services = new Services(testConfig(this.#rpcUrl), { dbPath: join(this.dir, 'app.db'), pollMs: 40, ...options });
-  }
-
   async dispose(): Promise<void> {
     await this.services.close();
     rmSync(this.dir, { recursive: true, force: true });

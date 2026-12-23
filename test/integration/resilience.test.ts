@@ -105,7 +105,7 @@ describe('the nonce is taken by a transaction from outside the app', () => {
 
     expect(rig.item(plan.id, w)).toMatchObject({ status: 'review', transferState: 'unknown', sweepState: 'skipped' });
     proxy.intercept = () => 'pass';
-    expect(() => rig.services.engine.retry(plan.id, null, false)).toThrow(/block explorer/);
+    expect(() => rig.services.engine.retry(plan.id, null, false)).toThrow(/BscScan/);
     rig.services.engine.retry(plan.id, null, true);
     await rig.services.engine.idle();
     expect(rig.job(plan.id).status).toBe('completed');

@@ -10,28 +10,22 @@ import type {
   ChainId,
   ImportResult,
   IndexerName,
-  NetworkCandidate,
-  NetworkInfo,
   NetworkStatus,
   SecretStatus,
   Settings,
 } from '../shared/types.ts';
 import type { Config } from './config.ts';
 import { ChainClient } from './core/chain.ts';
-import { checkedDetails, knownNetwork, mayHoldKey, parseSaved, priceCeiling, readChainId, toDefinition } from './core/customNetworks.ts';
-import type { NetworkDetails } from './core/customNetworks.ts';
 import { openDb } from './core/db.ts';
 import type { Db } from './core/db.ts';
 import { Engine } from './core/engine.ts';
 import { AppError, errorMessage } from './core/errors.ts';
-import { detectFeeModel } from './core/fees.ts';
-import { INDEXERS } from './core/indexers.ts';
 import type { FetchLike } from './core/indexers.ts';
 import { JobStore } from './core/jobStore.ts';
 import { isPublicTestAddress, isWeakKey, MAX_IMPORT_LINES, parseKeyList, wipeParsed } from './core/keyImport.ts';
 import { log } from './core/logger.ts';
-import { buildNetworks } from './core/networks.ts';
-import type { FeeModel, NetworkDef } from './core/networks.ts';
+import { buildNetworks, toNetworkInfo } from './core/networks.ts';
+import type { NetworkDef } from './core/networks.ts';
 import { Planner, PUBLIC_MASTER_REASON } from './core/planner.ts';
 import { PortfolioService } from './core/portfolio.ts';
 import { assertRpcUrl, RpcPool } from './core/rpc.ts';
@@ -42,7 +36,6 @@ import { repeat, sleep } from './core/sync.ts';
 import type { QuotaWindow } from './core/sync.ts';
 import { usdMicros } from './core/units.ts';
 
-const MAX_OWN_NETWORKS = 50;
 const INDEXER_NAMES: readonly IndexerName[] = ['moralis', 'ankr', 'nodereal', 'binplorer'];
 
 export interface ServiceOptions {
@@ -52,10 +45,8 @@ export interface ServiceOptions {
   pollMs?: number;
   openQuota?: readonly QuotaWindow[];
   limitPauseMs?: number;
-  /** Offers only these built-in networks. Default: all of them. */
+  /** Offers only these networks. Default: all of them. */
   chains?: readonly ChainId[];
-  /** Whether the user may add networks and RPCs. Default: yes. The web version can reach only a fixed list of servers. */
-  ownNetworks?: boolean;
   /** Whether Binance Web3 may be asked for tokens. Default: yes. A web page cannot reach it. */
   askBinance?: boolean;
 }
@@ -69,8 +60,6 @@ export class Services {
   readonly planner: Planner;
   readonly engine: Engine;
   readonly networks: Map<ChainId, NetworkDef>;
-  readonly ownNetworks: boolean;
-  readonly #askBinance: boolean;
   /** Process identity and CSRF token, new on every start. */
   readonly instanceId = randomBytes(12).toString('hex');
   readonly csrfToken = randomBytes(32).toString('hex');
@@ -88,17 +77,13 @@ export class Services {
     this.networks = new Map([...networks].filter(([id]) => options.chains?.includes(id) ?? true));
     this.db = openDb(options.dbPath ?? join(config.dataDir, 'app.db'));
     this.vault = new Vault(this.db, options.vault);
-    this.ownNetworks = options.ownNetworks ?? true;
-    this.#askBinance = options.askBinance ?? true;
-    this.settings = new SettingsStore(this.db, this.networks);
-    this.#loadOwnNetworks();
+    this.settings = new SettingsStore(this.db, new Set(this.networks.keys()));
     const chain = (id: ChainId): ChainClient => this.chain(id);
-    const network = (id: ChainId): NetworkDef => this.network(id);
     const hasKey = (a: Address): boolean => this.vault.has(a);
     this.portfolio = new PortfolioService({
       db: this.db,
       chain,
-      network,
+      defaultTokens: (id) => this.network(id).defaultTokens,
       apiKey: (name) => this.#apiKey(name),
       discovery: () => this.settings.get().discovery,
       hasKey,
@@ -114,7 +99,6 @@ export class Services {
       portfolio: this.portfolio,
       settings: this.settings,
       chain,
-      network,
       hasKey,
       isPublicKey: (a) => this.#isPublicKey(a),
     });
@@ -124,7 +108,6 @@ export class Services {
       settings: this.settings,
       portfolio: this.portfolio,
       chain,
-      network,
       ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
     });
   }
@@ -188,7 +171,6 @@ export class Services {
       ];
       client = new ChainClient(
         new RpcPool({ chainId: id, urls, timeoutMs: rpc.timeoutMs, requestsPerSecond: rpc.requestsPerSecond }),
-        this.network(id).fees,
       );
       this.#chains.set(id, client);
     }
@@ -196,10 +178,9 @@ export class Services {
   }
 
   customRpcs(id: ChainId): { urls: string[]; source: SecretStatus['customRpcSource'] } {
-    if (!this.ownNetworks) return { urls: [], source: null };
     const stored = this.vault.getSecret(`rpc:${id}`);
     if (stored) return { urls: JSON.parse(stored) as string[], source: this.vault.encrypted ? 'vault' : 'memory' };
-    const env = this.#config.envRpcUrls[id] ?? [];
+    const env = id === 56 || id === 97 ? this.#config.envRpcUrls[id] : [];
     const valid = env.flatMap((u) => {
       try {
         return [assertRpcUrl(u)];
@@ -213,7 +194,6 @@ export class Services {
 
   setCustomRpcs(id: ChainId, urls: string[]): void {
     this.#assertIdle('change the RPC');
-    this.#assertOwnNetworks();
     const clean = [...new Set(urls.map(assertRpcUrl))];
     this.vault.setSecret(`rpc:${id}`, clean.length > 0 ? JSON.stringify(clean) : null);
     this.resetChains();
@@ -221,87 +201,6 @@ export class Services {
 
   setApiKey(name: IndexerName, value: string | null): void {
     this.vault.setSecret(`indexer:${name}`, value?.trim() || null);
-  }
-
-  // ---------- Networks added by the user ----------
-
-  #loadOwnNetworks(): void {
-    if (!this.ownNetworks) return;
-    for (const n of parseSaved(this.settings.customNetworks())) {
-      if (!this.networks.has(n.chainId)) this.networks.set(n.chainId, toDefinition(n));
-    }
-  }
-
-  #assertOwnNetworks(): void {
-    if (!this.ownNetworks) {
-      throw new AppError('OWN_NETWORKS_OFF', 'This page may only contact its fixed list of servers. Allow your own networks first', 403);
-    }
-  }
-
-  /** Reads what an RPC serves, before anything is saved. */
-  async detectNetwork(rawUrl: string): Promise<NetworkCandidate & { fees: FeeModel }> {
-    this.#assertOwnNetworks();
-    const url = assertRpcUrl(rawUrl);
-    const { timeoutMs, requestsPerSecond } = this.settings.get().rpc;
-    const chainId = await readChainId(url, timeoutMs);
-    const offeredAs = this.networks.get(chainId)?.name ?? null;
-    const chain = new ChainClient(new RpcPool({ chainId, urls: [{ url, custom: true }], timeoutMs, requestsPerSecond }));
-    const [gasPrice, fees] = await Promise.all([chain.gasPrice(), offeredAs ? Promise.resolve<FeeModel>('exact') : detectFeeModel(chain)]);
-    return { chainId, known: knownNetwork(chainId), offeredAs, gasPrice: gasPrice.toString(), leavesDust: fees !== 'exact', fees };
-  }
-
-  /** Adds a network and selects it. Its chain ID and fees always come from the RPC, never from the user. */
-  async addNetwork(rawUrl: string, input: NetworkDetails): Promise<NetworkInfo> {
-    this.#assertIdle('add a network');
-    const details = checkedDetails(input);
-    const url = assertRpcUrl(rawUrl);
-    const found = await this.detectNetwork(url);
-    this.#assertIdle('add a network');
-    if (found.offeredAs) {
-      throw new AppError('NETWORK_EXISTS', `This RPC serves ${found.offeredAs}, which is already in the list. To use this RPC there, add it in Settings`, 409);
-    }
-    const saved = parseSaved(this.settings.customNetworks());
-    if (saved.length >= MAX_OWN_NETWORKS) throw new AppError('TOO_MANY', `You can add at most ${MAX_OWN_NETWORKS} networks`);
-    const secret = mayHoldKey(url);
-    if (secret) this.vault.setSecret(`rpc:${found.chainId}`, JSON.stringify([url]));
-    const definition = {
-      chainId: found.chainId,
-      ...details,
-      // A public network with real assets cannot be declared a test network, which would allow publicly known keys.
-      isTest: found.known ? found.known.isTest : details.isTest,
-      fees: found.fees,
-      rpcs: secret ? [] : [url],
-      maxGasPriceGwei: priceCeiling(BigInt(found.gasPrice)),
-    };
-    this.settings.setCustomNetworks(JSON.stringify([...saved.filter((n) => n.chainId !== found.chainId), definition]));
-    this.networks.set(found.chainId, toDefinition(definition));
-    this.selectNetwork(found.chainId);
-    return this.#info(this.network(found.chainId));
-  }
-
-  removeNetwork(id: ChainId): void {
-    this.#assertIdle('remove a network');
-    if (!this.network(id).custom) throw new AppError('BAD_NETWORK', 'Only networks you added can be removed');
-    const interrupted = this.store.jobIdsByStatus('interrupted').some((job) => this.store.job(job)?.chainId === id);
-    if (interrupted || this.store.unresolvedTxs({ chainId: id }).length > 0) {
-      throw new AppError('NETWORK_IN_USE', 'This network still has unfinished transactions. Finish or cancel them first', 409);
-    }
-    this.vault.setSecret(`rpc:${id}`, null);
-    this.settings.setCustomNetworks(JSON.stringify(parseSaved(this.settings.customNetworks()).filter((n) => n.chainId !== id)));
-    this.networks.delete(id);
-    this.settings.forget(id);
-    this.resetChains();
-  }
-
-  selectNetwork(id: ChainId): void {
-    this.network(id);
-    if (id === this.chainId) return;
-    this.#assertIdle('change the network');
-    this.settings.select(id);
-    this.resetChains();
-    // Balances belong to one network, so wallets that were never read here are read now.
-    const fresh = this.portfolio.neverScanned(id);
-    if (fresh.length > 0) this.portfolio.scanNewWallets(id, fresh);
   }
 
   resetChains(): void {
@@ -476,7 +375,7 @@ export class Services {
   }
 
   #autoLockTick(): void {
-    // Never lock in the middle of a batch: funded coins would be stuck in the source wallets. Count again after it ends.
+    // Never lock in the middle of a batch: funded BNB would be stuck in the source wallets. Count again after it ends.
     if (this.engine.activeJobId) {
       this.touch();
       return;
@@ -515,22 +414,6 @@ export class Services {
     };
   }
 
-  #info(n: NetworkDef): NetworkInfo {
-    const { list, open, binance } = n.sources;
-    return {
-      chainId: n.chainId,
-      name: n.name,
-      nativeSymbol: n.nativeSymbol,
-      explorer: n.explorer,
-      isTest: n.isTest,
-      custom: n.custom,
-      tokenList: list?.title ?? null,
-      openSources: [...(open ? [open.title] : []), ...(binance && this.#askBinance ? ['Binance Web3'] : [])],
-      indexers: INDEXERS.filter((ix) => ix.supports(n)).map((ix) => ix.name),
-      leavesDust: n.fees !== 'exact',
-    };
-  }
-
   state(): AppState {
     const id = this.chainId;
     const network = this.network(id);
@@ -543,9 +426,8 @@ export class Services {
     const bnb = BigInt(portfolio.nativeTotal);
     return {
       version: APP_VERSION,
-      ownNetworks: this.ownNetworks,
-      networks: [...this.networks.values()].map((n) => this.#info(n)),
-      network: this.#info(network),
+      networks: [...this.networks.values()].map(toNetworkInfo),
+      network: toNetworkInfo(network),
       networkStatus: this.#networkStatus,
       vault: this.vault.status(this.engine.activeJobId ? null : this.autoLockAt()),
       settings: this.settings.get(),

@@ -1,6 +1,6 @@
 /**
  * Demo mode: runs the app against a simulated EVM chain on this computer.
- * It does not connect to any real network and uses no real money. Data lives in data-demo and is created again on every run.
+ * It does not connect to BSC and uses no real money. Data lives in data-demo and is created again on every run.
  */
 
 import { spawn } from 'node:child_process';
@@ -94,10 +94,10 @@ const call = async <T>(method: string, path: string, body?: unknown): Promise<T>
   if (!res.ok) throw new Error(`${path}: ${await res.text()}`);
   return (await res.json()) as T;
 };
-await call('POST', '/api/networks/select', { chainId: 31337 });
 const { settings } = await call<AppState>('GET', '/api/state');
 await call('PUT', '/api/settings', {
   ...settings,
+  activeChainId: 31337,
   batch: { ...settings.batch, confirmations: 1 },
 });
 for (const address of [usd, cake, fee, late, spam]) await call('POST', '/api/tokens', { address });

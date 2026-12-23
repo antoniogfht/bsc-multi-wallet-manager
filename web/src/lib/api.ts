@@ -1,14 +1,10 @@
 import type {
   Address,
   AppState,
-  ChainId,
   ImportResult,
   IndexerName,
   Job,
   JobSummary,
-  KnownNetwork,
-  NetworkCandidate,
-  NetworkInfo,
   NetworkStatus,
   Paged,
   Portfolio,
@@ -21,7 +17,7 @@ import type {
   WalletRow,
 } from '../../../shared/types.ts';
 import { send } from './backend.ts';
-import { getLang, setCoin } from './i18n.ts';
+import { getLang } from './i18n.ts';
 
 const get = async <T>(path: string): Promise<T> => (await send('GET', path, undefined)).json() as Promise<T>;
 const post = async <T = { ok: true }>(path: string, body: unknown = {}): Promise<T> =>
@@ -30,7 +26,7 @@ const put = async <T = { ok: true }>(path: string, body: unknown): Promise<T> =>
   (await send('PUT', path, body)).json() as Promise<T>;
 
 export interface TransferForm {
-  /** 'native' = the network's own coin. */
+  /** 'native' = BNB. */
   token: Address | 'native';
   sources: Address[];
   destination: string;
@@ -42,14 +38,6 @@ export interface TransferForm {
   concurrency: number;
 }
 
-export interface NewNetwork {
-  rpcUrl: string;
-  name: string;
-  nativeSymbol: string;
-  explorer: string | null;
-  isTest: boolean;
-}
-
 export interface TxQuery {
   purpose?: TxPurpose | undefined;
   status?: TxStatus | undefined;
@@ -59,11 +47,7 @@ export interface TxQuery {
 }
 
 export const api = {
-  state: async () => {
-    const state = await get<AppState>('/api/state');
-    setCoin(state.network.nativeSymbol);
-    return state;
-  },
+  state: () => get<AppState>('/api/state'),
   activity: () => post('/api/activity'),
 
   unlock: (password: string) => post<{ keys: number }>('/api/vault/unlock', { password }),
@@ -102,12 +86,6 @@ export const api = {
     for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== '') params.set(k, String(v));
     return get<Paged<TxRow>>(`/api/txs?${params}`);
   },
-
-  selectNetwork: (chainId: ChainId) => post('/api/networks/select', { chainId }),
-  searchNetworks: (q: string) => get<KnownNetwork[]>(`/api/networks/known?${new URLSearchParams({ q })}`),
-  detectNetwork: (rpcUrl: string) => post<NetworkCandidate>('/api/networks/detect', { rpcUrl }),
-  addNetwork: (n: NewNetwork) => post<NetworkInfo>('/api/networks', n),
-  deleteNetwork: (chainId: ChainId) => post('/api/networks/delete', { chainId }),
 
   saveSettings: (s: Settings) => put<Settings>('/api/settings', s),
   saveRpcs: (urls: string[]) => put('/api/settings/rpcs', { urls }),

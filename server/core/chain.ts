@@ -5,8 +5,7 @@ import type { Hex } from 'viem';
 import type { Address, ChainId, Hash } from '../../shared/types.ts';
 import { errorMessage } from './errors.ts';
 import { MULTICALL3 } from './networks.ts';
-import type { FeeModel } from './networks.ts';
-import { INSUFFICIENT_RE, RpcCallError, RpcUnavailableError } from './rpc.ts';
+import { RpcCallError, RpcUnavailableError } from './rpc.ts';
 import type { BroadcastResult, RpcPool } from './rpc.ts';
 import { mapLimit, sleep } from './sync.ts';
 
@@ -35,8 +34,6 @@ export interface Receipt {
   blockNumber: bigint;
   gasUsed: bigint;
   effectiveGasPrice: bigint;
-  /** Charged beyond gas × gas price, on networks that report it. */
-  extraFee: bigint;
   logs: { address: string; topics: string[]; data: Hex }[];
 }
 
@@ -49,7 +46,7 @@ export interface TokenMetadata {
 
 export interface BalanceQuery {
   wallet: Address;
-  /** null = the network's own coin. */
+  /** null = BNB. */
   token: Address | null;
 }
 
@@ -89,19 +86,13 @@ function decodeUint(data: Hex | null): bigint | null {
   return hexToBigInt(data.slice(0, 66) as Hex);
 }
 
-/** A burn address: coins sent there by mistake exist on practically every network. */
-const COIN_HOLDER: Address = '0x000000000000000000000000000000000000dEaD';
-
 export class ChainClient {
   readonly pool: RpcPool;
-  readonly fees: FeeModel;
   #minBlock = 0n;
   #hasMulticall: boolean | null = null;
-  #holderHasCoins = true;
 
-  constructor(pool: RpcPool, fees: FeeModel = 'exact') {
+  constructor(pool: RpcPool) {
     this.pool = pool;
-    this.fees = fees;
   }
 
   get chainId(): ChainId {
@@ -172,38 +163,12 @@ export class ChainClient {
     return { latest: Number(latest), pending: Number(pending) };
   }
 
-  /** No gasPrice is passed, so the node does not require the wallet to hold coins for the estimate. */
-  async estimateGas(
-    tx: { from: Address; to: Address; value?: bigint; data?: Hex },
-    override?: Record<Address, { balance: string }>,
-  ): Promise<bigint> {
+  /** No gasPrice is passed, so the node does not require the wallet to hold BNB for the estimate. */
+  async estimateGas(tx: { from: Address; to: Address; value?: bigint; data?: Hex }): Promise<bigint> {
     const params: Record<string, string> = { from: tx.from, to: tx.to };
     if (tx.value !== undefined) params['value'] = hex(tx.value);
     if (tx.data) params['data'] = tx.data;
-    return BigInt((await this.pool.request('eth_estimateGas', override ? [params, 'latest', override] : [params])) as string);
-  }
-
-  /**
-   * Gas the network needs right now to send coins to a normal wallet. It was 21,000 everywhere for years, but newer
-   * rules of Ethereum charge far more when the wallet was never used before, and Arbitrum changes it all the time.
-   */
-  async plainTransferGas(to: Address): Promise<bigint> {
-    // Sending 0 can be cheaper than sending something, so this asks for 1 wei from an address that owns coins.
-    const tx = { from: COIN_HOLDER, to, value: 1n };
-    if (this.#holderHasCoins) {
-      try {
-        return await this.estimateGas(tx);
-      } catch (err) {
-        if (!(err instanceof RpcCallError)) throw err;
-        this.#holderHasCoins = false;
-      }
-    }
-    try {
-      return await this.estimateGas(tx, { [COIN_HOLDER]: { balance: hex(10n ** 18n) } });
-    } catch (err) {
-      if (!(err instanceof RpcCallError)) throw err;
-      return this.estimateGas({ ...tx, value: 0n });
-    }
+    return BigInt((await this.pool.request('eth_estimateGas', [params])) as string);
   }
 
   /** Simulates the transfer. Old tokens may return `false` instead of reverting, so the return value is checked. */
@@ -248,7 +213,7 @@ export class ChainClient {
       onProgress,
     );
     const values = results.map(decodeUint);
-    // Without Multicall3 on the network getEthBalance does not exist: read the coin directly.
+    // Without Multicall3 on the network getEthBalance does not exist: read BNB directly.
     const missing = queries.flatMap((q, i) => (q.token === null && values[i] === null ? [i] : []));
     await mapLimit(missing, 5, async (i) => {
       try {
@@ -260,7 +225,7 @@ export class ChainClient {
     return values;
   }
 
-  /** Returns null for an address that is not a valid token. */
+  /** Returns null for an address that is not a valid BEP-20 token. */
   async tokenMetadata(addresses: Address[]): Promise<(TokenMetadata | null)[]> {
     const fields = ['name', 'symbol', 'decimals'] as const;
     const results = await this.#multicall(
@@ -344,23 +309,14 @@ function parseReceipt(raw: unknown): Receipt | null {
     blockNumber: string;
     gasUsed: string;
     effectiveGasPrice?: string;
-    l1Fee?: string;
-    operatorFeeScalar?: string;
-    operatorFeeConstant?: string;
-    daFootprintGasScalar?: string;
     logs?: { address: string; topics: string[]; data: Hex }[];
   };
   if (!r.blockNumber) return null;
-  const gasUsed = BigInt(r.gasUsed);
-  // The operator fee of the OP Stack changed its unit in the same upgrade that added daFootprintGasScalar.
-  const perGas = gasUsed * BigInt(r.operatorFeeScalar ?? '0x0');
-  const operatorFee = (r.daFootprintGasScalar ? perGas * 100n : perGas / 1_000_000n) + BigInt(r.operatorFeeConstant ?? '0x0');
   return {
     status: BigInt(r.status) === 1n ? 'success' : 'reverted',
     blockNumber: BigInt(r.blockNumber),
-    gasUsed,
+    gasUsed: BigInt(r.gasUsed),
     effectiveGasPrice: BigInt(r.effectiveGasPrice ?? '0x0'),
-    extraFee: BigInt(r.l1Fee ?? '0x0') + operatorFee,
     logs: r.logs ?? [],
   };
 }
@@ -384,7 +340,7 @@ export function receivedFromLogs(receipt: Receipt, token: Address, from: Address
 }
 
 /** Turns a node error into a readable sentence, keeping the revert reason if there is one. */
-export function explainChainError(err: unknown, coin: string): string {
+export function explainChainError(err: unknown): string {
   const raw = errorMessage(err);
   if (err instanceof RpcCallError && err.data?.startsWith('0x08c379a0')) {
     try {
@@ -398,7 +354,7 @@ export function explainChainError(err: unknown, coin: string): string {
       // The revert data is not a standard Error(string): use the original message below.
     }
   }
-  if (INSUFFICIENT_RE.test(raw)) return `The wallet does not have enough ${coin} for gas`;
+  if (/insufficient funds/i.test(raw)) return 'The wallet does not have enough BNB for gas';
   if (/revert/i.test(raw)) return `The contract refused the transaction: ${cleanText(raw, 200)}`;
   return cleanText(raw, 240);
 }
