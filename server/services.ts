@@ -47,6 +47,8 @@ export interface ServiceOptions {
   limitPauseMs?: number;
   /** Offers only these networks. Default: all of them. */
   chains?: readonly ChainId[];
+  /** Whether Binance Web3 may be asked for tokens. Default: yes. A web page cannot reach it. */
+  askBinance?: boolean;
 }
 
 export class Services {
@@ -87,6 +89,7 @@ export class Services {
       hasKey,
       masterAddress: () => this.settings.masterAddress(),
       ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
+      ...(options.askBinance === undefined ? {} : { askBinance: options.askBinance }),
       ...(options.openQuota ? { openQuota: options.openQuota } : {}),
       ...(options.limitPauseMs === undefined ? {} : { limitPauseMs: options.limitPauseMs }),
     });
@@ -439,7 +442,11 @@ export class Services {
         : null,
       scan: this.portfolio.scanState,
       activeJobId: this.engine.activeJobId,
-      interruptedJobIds: this.store.jobIdsByStatus('interrupted'),
+      // A batch on a network that is no longer offered cannot be resumed, so it is not announced.
+      interruptedJobIds: this.store.jobIdsByStatus('interrupted').filter((job) => {
+        const chainId = this.store.job(job)?.chainId;
+        return chainId !== undefined && this.networks.has(chainId);
+      }),
       dashboard: {
         walletCount: this.portfolio.walletAddresses().length,
         totalBnb: bnb.toString(),

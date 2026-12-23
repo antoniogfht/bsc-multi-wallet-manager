@@ -181,7 +181,7 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
           <p className="border-b border-line px-6 py-2 text-[13px] text-dim">
             {state.activeJobId
               ? tr('Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.')
-              : tr('Web version, open for testing on BSC Testnet only. Check that the address bar shows the official address before you enter a private key.')}
+              : tr('Web version on BSC Mainnet: transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at bsc-wallet-manager.pages.dev.')}
           </p>
         )}
         {scan.running && (

@@ -22,7 +22,7 @@ RPC riêng được ưu tiên dùng trước. URL không hiện lại sau khi l�
 
 ### Testnet
 
-Chọn **BNB Smart Chain Testnet** ở mục Mạng blockchain. Lấy tBNB miễn phí từ faucet chính thức của BNB Chain. Danh mục, số dư và lịch sử của mỗi mạng tách riêng.
+Bản web không có Testnet. Trong bản Windows, chọn **BNB Smart Chain Testnet** ở mục Mạng blockchain. Lấy tBNB miễn phí từ faucet chính thức của BNB Chain. Danh mục, số dư và lịch sử của mỗi mạng tách riêng.
 
 ## Tìm token trong ví
 
@@ -35,7 +35,7 @@ Blockchain không có sẵn danh sách "ví này giữ những token nào", nên
 | Nguồn | Cần API key | Tìm được |
 | --- | --- | --- |
 | Binplorer | Không | Mọi token của ví, tối đa 100 token mỗi ví |
-| Binance Web3 | Không | Token có giá, không giới hạn số lượng |
+| Binance Web3 (bản web không có) | Không | Token có giá, không giới hạn số lượng |
 | Danh sách PancakeSwap | Không | Các token có trong danh sách đó, khoảng vài trăm |
 | Danh sách mặc định | Không | USDT, USDC, BUSD, FDUSD, DAI, WBNB, BTCB, ETH, CAKE |
 | Token tự thêm | Không | Bất kỳ contract BEP-20 nào bạn dán vào |

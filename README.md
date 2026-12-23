@@ -1,10 +1,10 @@
 # BSC Multi-Wallet Manager
 
-An open-source app that runs on your own Windows computer, or in your browser on BSC Testnet, and manages many BNB Smart Chain (BSC) wallets: view balances, collect BEP-20 tokens or BNB from many wallets into one, fund gas automatically and sweep the leftover BNB back.
+An open-source app that runs on your own Windows computer, or in your browser, and manages many BNB Smart Chain (BSC) wallets: view balances, collect BEP-20 tokens or BNB from many wallets into one, fund gas automatically and sweep the leftover BNB back.
 
 Website: <https://antoniogfht.github.io/bsc-multi-wallet-manager/>. It only describes the app.
 
-Web version: <https://bsc-wallet-manager.pages.dev/app/>. It is open for testing and works with **BSC Testnet only**. This is its only address. No other website asks for a private key on behalf of this project.
+Web version: <https://bsc-wallet-manager.pages.dev/app/>. It works with **BSC Mainnet**, so every transaction uses real assets. This is its only address. No other website asks for a private key on behalf of this project.
 
 Hướng dẫn tiếng Việt: [docs/vi/getting-started.md](docs/vi/getting-started.md).
 
@@ -44,7 +44,7 @@ Hướng dẫn tiếng Việt: [docs/vi/getting-started.md](docs/vi/getting-star
 | Recovery | After a crash or a power cut, checks the blockchain first and continues only when you click **Resume** |
 | Languages | English (default) and Vietnamese |
 
-The app works with BSC Mainnet (chain ID 56) and BSC Testnet (chain ID 97).
+The Windows app works with BSC Mainnet (chain ID 56) and BSC Testnet (chain ID 97), the web version with BSC Mainnet only.
 
 ## How it works
 
@@ -79,10 +79,11 @@ Browser tab  ──messages──▶  Web Worker (same core)  ──HTTPS──�
                                  └─ private file storage of the browser: the same database
 ```
 
+- It works with BSC Mainnet only. It has been tested on a simulated chain and on a local copy of BSC Mainnet, not with real money. Start with one wallet and a small amount.
 - The website only delivers files. It receives no keys, addresses or balances.
 - One tab at a time can use the wallets. Keep it open during a batch. After a crash, open the page again, load the keys and click **Resume**.
 - Clearing the browser data deletes the wallet list, the history and the vault.
-- Your own RPC URLs are not supported, because the page may connect only to a fixed list of servers.
+- Your own RPC URLs are not supported, because the page may connect only to a fixed list of servers. Binance Web3 is not asked for tokens, because it does not accept requests from other websites.
 - It has been tested in Google Chrome only.
 
 The Windows app is the safer choice, see [SECURITY.md](SECURITY.md#the-web-version).

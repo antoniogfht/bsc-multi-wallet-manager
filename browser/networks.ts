@@ -3,14 +3,16 @@
 import { buildNetworks } from '../server/core/networks.ts';
 import type { ChainId } from '../shared/types.ts';
 
-/** BSC Mainnet (56) stays off until the owner has tested the web version and decides to open it. */
-export const WEB_CHAINS: readonly ChainId[] = [97];
+/** The web version works with BSC Mainnet only. The desktop app also has BSC Testnet. */
+export const WEB_CHAINS: readonly ChainId[] = [56];
 
-/** Servers with token lists and prices, per network. The RPC servers come from the network definitions. */
+/**
+ * Servers with token lists and prices, per network. The RPC servers come from the network definitions.
+ * Binance Web3 is missing on purpose: it needs request headers that it does not allow web pages to send.
+ */
 const DATA_SOURCES: Partial<Record<ChainId, string[]>> = {
   56: [
     'https://api.binplorer.com',
-    'https://web3.binance.com',
     'https://tokens.pancakeswap.finance',
     'https://coins.llama.fi',
     'https://api.dexscreener.com',
@@ -18,7 +20,6 @@ const DATA_SOURCES: Partial<Record<ChainId, string[]>> = {
     'https://rpc.ankr.com',
     'https://bsc-mainnet.nodereal.io',
   ],
-  97: ['https://deep-index.moralis.io'],
 };
 
 export function allowedServers(chains: readonly ChainId[], localRpcUrl: string | null): string[] {

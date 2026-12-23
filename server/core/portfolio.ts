@@ -62,6 +62,8 @@ export interface PortfolioDeps {
   hasKey: (address: Address) => boolean;
   masterAddress: () => Address | null;
   fetchFn?: FetchLike;
+  /** Default: true. */
+  askBinance?: boolean;
   /** Shortens the limits of the free sources in tests. */
   openQuota?: readonly QuotaWindow[];
   limitPauseMs?: number;
@@ -471,7 +473,8 @@ export class PortfolioService {
 
     // A Master Gas Wallet outside the managed list is not shown in the portfolio, so its address is not sent out.
     const remaining = useIndexers && chainId === 56 ? wallets.filter((w) => !listed.has(w) && this.hasWallet(w)) : [];
-    const binanceProblem = remaining.length > 0 ? await this.#askBinance(chainId, chain, remaining, state) : null;
+    const { askBinance = true } = this.#d;
+    const binanceProblem = askBinance && remaining.length > 0 ? await this.#askBinance(chainId, chain, remaining, state) : null;
 
     if (usePancakeList && chainId === 56) {
       state.phase = 'Checking the PancakeSwap token list';

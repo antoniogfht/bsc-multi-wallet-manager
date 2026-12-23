@@ -632,8 +632,10 @@ export const UI_VI = {
     'Trình duyệt này không cho trang lưu dữ liệu. Cửa sổ ẩn danh thường chặn việc này. Hãy dùng cửa sổ thường trên Chrome, Edge, Firefox hoặc Safari bản mới.',
   'Your saved data could not be opened. Nothing was deleted. Details: {0}': 'Không mở được dữ liệu đã lưu. Không có gì bị xóa. Chi tiết: {0}',
   'Try again': 'Thử lại',
-  'Web version, open for testing on BSC Testnet only. Check that the address bar shows the official address before you enter a private key.':
-    'Bản web đang mở để thử, chỉ dùng được BSC Testnet. Trước khi nhập private key, hãy kiểm tra thanh địa chỉ có đúng địa chỉ chính thức không.',
+  'Web version on BSC Mainnet: transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at bsc-wallet-manager.pages.dev.':
+    'Bản web trên BSC Mainnet: giao dịch dùng tài sản thật và không thể đảo ngược. Hãy thử một ví với số tiền nhỏ trước. Chỉ nhập private key tại bsc-wallet-manager.pages.dev.',
+  'No API key needed: uses Binplorer. Your wallet addresses are sent to this provider. Private keys are not.':
+    'Không cần API key: dùng Binplorer. Địa chỉ ví của bạn sẽ được gửi tới nhà cung cấp này, private key thì không.',
   'Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.':
     'Giữ tab này mở cho tới khi đợt chạy xong. Nếu lỡ đóng, hãy mở lại trang, nạp lại khóa rồi bấm Resume.',
   'The keys will be encrypted with your vault password and saved in this browser.':

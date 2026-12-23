@@ -3,6 +3,8 @@ import type { UiText } from './i18n.ts';
 /** Sentences that would be wrong in the web version, and what it says instead. */
 export const WEB_TEXT: Partial<Record<UiText, UiText>> = {
   'Cannot reach the app': 'The web version could not start',
+  'No API key needed: uses Binplorer and Binance Web3. Your wallet addresses are sent to these providers. Private keys are not.':
+    'No API key needed: uses Binplorer. Your wallet addresses are sent to this provider. Private keys are not.',
   'v{0}, running locally': 'v{0}, runs in your browser',
   'The keys will be encrypted with your vault password and saved on this computer.':
     'The keys will be encrypted with your vault password and saved in this browser.',

@@ -27,7 +27,7 @@ The app sets no cookies. Delete the `data` and `logs` folders to remove this dat
 
 The same data as in `data/app.db` is in the private file storage of your browser, including the vault if you create one. The selected language is in `sessionStorage`. There are no log files. Clearing the browser data for this website deletes everything.
 
-Cloudflare delivers the files of the web version. It sees your IP address and which files you load, but no wallet address, balance, key or transaction. The web version works with BSC Testnet only and contacts the two Testnet RPC services listed below, and Moralis if you enter an API key.
+Cloudflare delivers the files of the web version. It sees your IP address and which files you load, but no wallet address, balance, key or transaction. The web version works with BSC Mainnet only. It contacts the Mainnet RPC services and the token and price services listed below, except Binance Web3.
 
 ## What is sent to other services
 

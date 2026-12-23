@@ -10,8 +10,9 @@ Dự án không có máy chủ riêng và không thu thập dữ liệu của b�
 
 ## Bản web
 
-Mở <https://bsc-wallet-manager.pages.dev/app/>, không cần tải hay cài gì. Bản web đang mở để thử nên **chỉ dùng được BSC Testnet**.
+Mở <https://bsc-wallet-manager.pages.dev/app/>, không cần tải hay cài gì. Bản web chạy trên **BSC Mainnet**, nên mọi giao dịch đều dùng tài sản thật.
 
+- Bản web đã được thử trên chuỗi giả lập và trên bản sao của BSC Mainnet ở máy, chưa thử bằng tiền thật. Hãy bắt đầu với một ví và số tiền nhỏ.
 - Đây là địa chỉ duy nhất. Hãy kiểm tra thanh địa chỉ trước khi nhập private key.
 - Private key và dữ liệu nằm trong trình duyệt của bạn, trang web không nhận được. Xóa dữ liệu trình duyệt là mất danh sách ví, lịch sử và kho mã hóa.
 - Mỗi lần chỉ mở được một tab. Giữ tab mở khi đang chuyển. Nếu lỡ đóng, hãy mở lại trang, nạp lại khóa rồi bấm **Resume**.

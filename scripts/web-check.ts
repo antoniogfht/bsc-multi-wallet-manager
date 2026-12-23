@@ -1,5 +1,6 @@
 /**
- * Checks the web version in a real Chrome against a simulated chain on this computer. No real money, no Internet.
+ * Checks the web version in a real Chrome against a simulated chain on this computer. No real money: before it
+ * switches to that chain, the app only reads the block number of BSC Mainnet.
  *
  * Imports wallets, runs a batch, kills the tab in the middle of a second batch, opens the page again and finishes it.
  * Then it reads the blockchain to see that every token arrived exactly once.
@@ -12,7 +13,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
-import { allowedServers, contentPolicy } from '../browser/networks.ts';
+import { allowedServers, contentPolicy, WEB_CHAINS } from '../browser/networks.ts';
 import { ROOT_DIR } from '../server/config.ts';
 import type { Address, AppState, Job, Portfolio } from '../shared/types.ts';
 import { newWallet, newWallets, until } from '../test/helpers/rig.ts';
@@ -261,7 +262,7 @@ async function main(): Promise<void> {
     env: { ...process.env, BMW_LOCAL_RPC: chain.url, BMW_WEB_OUT: site },
   });
   if (build.status !== 0) throw new Error('The web version could not be built');
-  const url = await serve(site, contentPolicy(allowedServers([31337, 97], chain.url)));
+  const url = await serve(site, contentPolicy(allowedServers([31337, ...WEB_CHAINS], chain.url)));
 
   const token = await chain.deploy('TestToken', ['Demo USD', 'DUSD', 18]);
   const wallets = newWallets(8);
@@ -276,7 +277,7 @@ async function main(): Promise<void> {
   let page = await browser.open(url);
   await page.sees('Dashboard');
   const first = await page.call<AppState>('GET', '/api/state');
-  check('opens on a test network, BSC Mainnet is not offered', first.network.chainId === 97 && !first.networks.some((n) => n.chainId === 56));
+  check('opens on BSC Mainnet, BSC Testnet is not offered', first.network.chainId === 56 && !first.networks.some((n) => n.chainId === 97));
   await page.call('PUT', '/api/settings', { ...first.settings, activeChainId: 31337, batch: { ...first.settings.batch, confirmations: 1, concurrency: 2 } });
   await page.call('POST', '/api/tokens', { address: token });
 
@@ -396,7 +397,7 @@ async function main(): Promise<void> {
   await page.shot('settings-vi');
   check('no custom RPC field in the web version', !(await page.text()).includes('RPC riêng cho'));
   const origins = new Set([...browser.requests].filter((r) => !/^(about|data|blob|chrome)/.test(r)).map((r) => new URL(r).origin));
-  const allowed = new Set([new URL(url).origin, new URL(chain.url).origin, ...allowedServers([97], null)]);
+  const allowed = new Set([new URL(url).origin, new URL(chain.url).origin, ...allowedServers(WEB_CHAINS, null)]);
   check('requests go only to the listed servers', [...origins].every((o) => allowed.has(o)), [...origins].join(' '));
   check('requests to the website only load files', [...browser.requests].filter((r) => r.startsWith(url)).every((r) => /\/($|index\.html|icon\.svg|assets\/[\w.-]+)$|\/#/.test(r)), [...browser.requests].join(' '));
   check('no errors in the browser', browser.problems.length === 0, browser.problems.join('\n'));

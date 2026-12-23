@@ -82,7 +82,7 @@ The web version signs in your browser and has no server that receives keys. It h
 
 Protections: keys stay in the memory of a Web Worker, which scripts of the page cannot read. The Content Security Policy allows scripts only from the website itself and connections only to a fixed list of servers. There are no analytics and no scripts from other websites. Only one tab at a time can use the database, which prevents duplicate nonces.
 
-BSC Mainnet is turned off in the web version while it is being tested.
+The web version works with BSC Mainnet only, so every transaction uses real assets. It has been tested on a simulated chain and on a local copy of BSC Mainnet, not with real money.
 
 ## Protections in place
 

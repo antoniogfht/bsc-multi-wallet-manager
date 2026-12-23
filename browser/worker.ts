@@ -44,7 +44,7 @@ async function start(): Promise<void> {
       envApiKeys: { moralis: null, ankr: null, nodereal: null, binplorer: null },
     },
     // A browser's fetch refuses to run as a method of another object, so it is wrapped.
-    { dbPath: DB_PATH, chains, fetchFn: (url, init) => fetch(url, init) },
+    { dbPath: DB_PATH, chains, askBinance: false, fetchFn: (url, init) => fetch(url, init) },
   );
   const router = new LocalRouter();
   registerRoutes(router, services);

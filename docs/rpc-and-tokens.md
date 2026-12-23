@@ -24,7 +24,7 @@ Your own RPCs are used first. URLs are not shown again after saving because they
 
 ### Testnet
 
-Choose **BNB Smart Chain Testnet** under Blockchain network. Get free tBNB from the official BNB Chain faucet. The portfolio, balances and history of each network are separate.
+The web version has no Testnet. In the Windows app, choose **BNB Smart Chain Testnet** under Blockchain network. Get free tBNB from the official BNB Chain faucet. The portfolio, balances and history of each network are separate.
 
 ## Finding tokens in wallets
 
@@ -37,7 +37,7 @@ The blockchain has no ready-made list of "which tokens this wallet holds", so th
 | Source | Needs an API key | What it finds |
 | --- | --- | --- |
 | Binplorer | No | Every token of the wallet, up to 100 tokens per wallet |
-| Binance Web3 | No | Tokens with a price, no limit on the number |
+| Binance Web3 (not in the web version) | No | Tokens with a price, no limit on the number |
 | PancakeSwap list | No | Tokens on that list, a few hundred |
 | Default list | No | USDT, USDC, BUSD, FDUSD, DAI, WBNB, BTCB, ETH, CAKE |
 | Tokens added by you | No | Any BEP-20 contract you paste |
