@@ -218,7 +218,7 @@ export interface FundingSummary {
   totalEstimatedGas: string;
   /** Expected balance of the Master Gas Wallet right after funding, before the sweep. */
   masterAfterFunding: string | null;
-  /** Expected balance of the Master Gas Wallet after the leftover BNB is swept. */
+  /** Expected balance of the Master Gas Wallet after the leftover coins are swept. */
   masterAfterSweep: string | null;
   walletsShortOfMaster: number;
   gasPrice: string;
@@ -283,7 +283,7 @@ export interface GasSettings {
   maxGasPriceGwei: string;
   /** % added to the estimated gas limit. */
   limitBufferPct: number;
-  /** % buffer added to the BNB funded to source wallets. */
+  /** % buffer added to the coins funded to source wallets. */
   safetyBufferPct: number;
   masterReserveBnb: string;
   autoFund: boolean;

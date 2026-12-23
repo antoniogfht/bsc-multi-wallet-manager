@@ -1,7 +1,7 @@
 /** Builds the website into dist/site: the pages in site/ and the web version of the app in app/. */
 
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allowedServers, ANY_SERVER, contentPolicy, WEB_CHAINS } from '../browser/networks.ts';
 import { ROOT_DIR } from '../server/config.ts';
@@ -39,6 +39,16 @@ appendFileSync(
 );
 // Cloudflare ignores longer lines, and the worker would then run without any policy.
 if (readFileSync(join(out, '_headers'), 'utf8').split('\n').some((line) => line.length > 1900)) throw new Error('A line in _headers is too long');
+
+/**
+ * The website was first published as bsc-wallet-manager.pages.dev. Its pages lead to the new address, but the app keeps
+ * working there: browsers store wallets per address, so nobody could reach wallets saved at the old one otherwise.
+ * Cloudflare sets this variable while it builds.
+ */
+if (/(^|\.)bsc-wallet-manager\.pages\.dev$/.test(new URL(process.env['CF_PAGES_URL'] ?? 'http://localhost').hostname)) {
+  const to = 'https://evm-wallet-manager.pages.dev';
+  writeFileSync(join(out, '_redirects'), ['/', '/index.html', '/vi', '/vi/'].map((path) => `${path} ${to}${path.startsWith('/vi') ? '/vi/' : '/'} 301\n`).join(''));
+}
 
 const js = (readdirSync(join(out, 'app', 'assets'), { recursive: true }) as string[]).filter((f) => f.endsWith('.js'));
 if (js.filter((f) => /^open[\\/]worker-open-/.test(f)).length !== 1) throw new Error('The second worker is not in its own folder');

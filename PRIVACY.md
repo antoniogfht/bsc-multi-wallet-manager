@@ -1,6 +1,6 @@
 # Privacy
 
-This document describes what BSC Multi-Wallet Manager stores on your computer and what it sends to other services. It describes the version of the source code it is published with.
+This document describes what EVM Multi-Wallet Manager stores on your computer and what it sends to other services. It describes the version of the source code it is published with.
 
 ## Summary
 
@@ -25,9 +25,9 @@ The app sets no cookies. Delete the `data` and `logs` folders to remove this dat
 
 ### In the web version
 
-The same data as in `data/app.db` is in the private file storage of your browser, including the vault if you create one. The selected language is in `sessionStorage`. There are no log files. Clearing the browser data for this website deletes everything.
+The same data as in `data/app.db` is in the private file storage of your browser, including the vault if you create one. The selected language is in `sessionStorage`. If you allow networks of your own, that choice is in `localStorage`. There are no log files. Clearing the browser data for this website deletes everything.
 
-Cloudflare delivers the files of the web version. It sees your IP address and which files you load, but no wallet address, balance, key or transaction. The web version works with BSC Mainnet only. It contacts the Mainnet RPC services and the token and price services listed below, except Binance Web3.
+Cloudflare delivers the files of the web version. It sees your IP address and which files you load, but no wallet address, balance, key or transaction. The web version contacts the RPC services of the main networks and the token and price services listed below, except Binance Web3. If you allow networks of your own, it also contacts the RPCs you enter.
 
 ## What is sent to other services
 
@@ -37,20 +37,41 @@ Every request goes out from the local Node.js process over HTTPS. The browser pa
 
 | Service | Hosts | What it receives |
 | --- | --- | --- |
-| BSC Mainnet RPC | `bsc-dataseed.bnbchain.org`, `bsc-dataseed1.defibit.io`, `bsc-dataseed1.ninicoin.io`, `bsc-rpc.publicnode.com`, `1rpc.io` | Wallet addresses, token contract addresses, signed transactions |
-| BSC Testnet RPC | `bsc-testnet-dataseed.bnbchain.org`, `bsc-testnet.drpc.org` | The same, on Testnet |
-| Your own RPC | The URLs you enter | The same, plus any API key contained in the URL |
+| RPC of the selected network | See the next table | Wallet addresses, token contract addresses, signed transactions |
+| Your own RPC, or the RPC of a network you add | The URLs you enter | The same, plus any API key contained in the URL |
 
-### Token discovery and prices, BSC Mainnet only
+Only the RPCs of the network selected on the Dashboard are contacted, and those of a network that still has a transaction without a result.
+
+| Network | RPC hosts |
+| --- | --- |
+| BNB Smart Chain | `bsc-dataseed.bnbchain.org`, `bsc-dataseed1.defibit.io`, `bsc-dataseed1.ninicoin.io`, `bsc-rpc.publicnode.com` |
+| Ethereum | `ethereum-rpc.publicnode.com`, `eth.drpc.org`, `gateway.tenderly.co` |
+| Base | `mainnet.base.org`, `base-rpc.publicnode.com`, `base.drpc.org` |
+| Arbitrum One | `arb1.arbitrum.io`, `arbitrum-one-rpc.publicnode.com`, `arbitrum.drpc.org` |
+| OP Mainnet | `mainnet.optimism.io`, `optimism-rpc.publicnode.com`, `optimism.drpc.org` |
+| Polygon | `polygon.drpc.org`, `polygon.publicnode.com`, `gateway.tenderly.co` |
+| Avalanche | `api.avax.network`, `avalanche-c-chain-rpc.publicnode.com`, `avalanche.drpc.org` |
+| opBNB | `opbnb-mainnet-rpc.bnbchain.org`, `opbnb-rpc.publicnode.com` |
+| Linea | `rpc.linea.build`, `linea-rpc.publicnode.com`, `linea.drpc.org` |
+| Scroll | `rpc.scroll.io`, `scroll-rpc.publicnode.com`, `scroll.drpc.org` |
+| Gnosis | `rpc.gnosischain.com`, `gnosis-rpc.publicnode.com`, `gnosis.drpc.org` |
+| Celo | `forno.celo.org`, `celo-rpc.publicnode.com`, `celo.drpc.org` |
+| Sonic | `rpc.soniclabs.com`, `sonic-rpc.publicnode.com`, `sonic.drpc.org` |
+| BNB Smart Chain Testnet | `bsc-testnet-dataseed.bnbchain.org`, `bsc-testnet.drpc.org` |
+| Ethereum Sepolia | `ethereum-sepolia-rpc.publicnode.com`, `sepolia.drpc.org` |
+
+### Token discovery and prices
+
+These services are not used on networks you add yourself. On the test networks, only Moralis is asked, and only if you entered an API key.
 
 | Service | Host | What it receives | How to turn it off |
 | --- | --- | --- | --- |
-| Binplorer (Ethplorer) | `api.binplorer.com` | Wallet addresses, the shared public key or your API key | Settings → Find tokens in wallets → *List every token through external data sources* |
-| Binance Web3 | `web3.binance.com` | Wallet addresses | The same switch |
+| Binplorer on BNB Smart Chain, Ethplorer on Ethereum | `api.binplorer.com`, `api.ethplorer.io` | Wallet addresses, the shared public key or your API key | Settings → Find tokens in wallets → *List every token through external data sources* |
+| Binance Web3, BNB Smart Chain only | `web3.binance.com` | Wallet addresses | The same switch |
 | Moralis | `deep-index.moralis.io` | Wallet addresses, your API key | Off unless you enter an API key |
 | Ankr | `rpc.ankr.com` | Wallet addresses, your API key | Off unless you enter an API key |
 | NodeReal | `bsc-mainnet.nodereal.io` | Wallet addresses, your API key | Off unless you enter an API key |
-| PancakeSwap token list | `tokens.pancakeswap.finance` | No wallet data | Settings → Find tokens in wallets → *Check against the PancakeSwap token list* |
+| Token list of the network: PancakeSwap, Uniswap or CoinGecko | `tokens.pancakeswap.finance`, `tokens.uniswap.org`, `tokens.coingecko.com` | No wallet data | Settings → Find tokens in wallets → *Check against the … token list* |
 | DefiLlama | `coins.llama.fi` | Contract addresses of tokens your wallets hold | No switch |
 | DexScreener | `api.dexscreener.com` | Contract addresses of tokens your wallets hold | No switch |
 
@@ -60,7 +81,8 @@ Token discovery also runs by itself right after you import wallets.
 
 | Action | Service | What it receives |
 | --- | --- | --- |
-| You click a BscScan link | `bscscan.com`, `testnet.bscscan.com` | The address or transaction you open |
+| You click a block explorer link | The explorer shown on the Dashboard for the network, such as `bscscan.com` or `etherscan.io` | The address or transaction you open |
+| You click **Add network** and check an RPC | That RPC | A few requests about the network. No wallet address until you add the network |
 | First start, or after an update | npm registry (`registry.npmjs.org`) | The names and versions of the packages to install |
 
 Each service can see your IP address and the time of the requests. A service that receives many addresses from one IP address can conclude that they belong to the same person. Each service has its own privacy policy, and the project does not control how they use the data.

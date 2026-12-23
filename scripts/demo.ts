@@ -1,6 +1,6 @@
 /**
  * Demo mode: runs the app against a simulated EVM chain on this computer.
- * It does not connect to BSC and uses no real money. Data lives in data-demo and is created again on every run.
+ * It does not connect to any real network and uses no real money. Data lives in data-demo and is created again on every run.
  */
 
 import { spawn } from 'node:child_process';

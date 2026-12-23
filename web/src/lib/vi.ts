@@ -692,6 +692,11 @@ export const UI_VI = {
     'Trình duyệt này không cho trang lưu dữ liệu. Cửa sổ ẩn danh thường chặn việc này. Hãy dùng cửa sổ thường trên Chrome, Edge, Firefox hoặc Safari bản mới.',
   'Your saved data could not be opened. Nothing was deleted. Details: {0}': 'Không mở được dữ liệu đã lưu. Không có gì bị xóa. Chi tiết: {0}',
   'Try again': 'Thử lại',
+  'This app has a new address: evm-wallet-manager.pages.dev': 'Ứng dụng đã có địa chỉ mới: evm-wallet-manager.pages.dev',
+  'Wallets and history saved at this old address stay here, they do not move by themselves. To switch, import your private keys at the new address. After that, delete the encrypted vault here in Settings.':
+    'Ví và lịch sử đã lưu ở địa chỉ cũ này vẫn nằm lại đây, không tự chuyển theo. Muốn đổi sang địa chỉ mới, hãy import private key ở đó. Xong thì xóa kho mã hóa ở đây trong Cài đặt.',
+  'Transactions use real assets and cannot be reversed. Try one wallet with a small amount first.':
+    'Giao dịch dùng tài sản thật và không thể đảo ngược. Hãy thử một ví với số tiền nhỏ trước.',
   'Transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at evm-wallet-manager.pages.dev.':
     'Giao dịch dùng tài sản thật và không thể đảo ngược. Hãy thử một ví với số tiền nhỏ trước. Chỉ nhập private key tại evm-wallet-manager.pages.dev.',
   'Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.':

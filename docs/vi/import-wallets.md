@@ -10,6 +10,8 @@ Trang **Quản lý ví → Import ví**.
 4. Bấm **Import … ví**.
 5. Bấm **Quét token mới** để tìm token trong ví.
 
+Ví chỉ cần import một lần là hiện ở mọi mạng, vì một private key có cùng địa chỉ trên tất cả mạng EVM.
+
 Khóa được che trong ô nhập và không bao giờ hiện lại sau khi import.
 
 ## Định dạng

@@ -19,7 +19,7 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: If possible, reproduce it with DEMO.bat or on BSC Testnet.
+      description: If possible, reproduce it with DEMO.bat or on a test network.
       placeholder: |
         1. Open the demo
         2. ...
@@ -29,7 +29,7 @@ body:
     id: network
     attributes:
       label: Network
-      options: [Demo (simulated chain), BSC Testnet, BSC Mainnet, Not related to a network]
+      options: [Demo (simulated chain), BNB Smart Chain, Ethereum, Another built-in network, A network I added, A test network, Not related to a network]
     validations:
       required: true
   - type: input

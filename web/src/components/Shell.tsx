@@ -110,6 +110,9 @@ function LockButton() {
   );
 }
 
+/** The web version was first published here. It stays open for people who saved wallets at this address. */
+const OLD_ADDRESS = window.location.hostname === 'bsc-wallet-manager.pages.dev';
+
 export function Shell({ children, offline }: { children: ReactNode; offline: boolean }) {
   const state = useReadyState();
   const { page, param } = useRoute();
@@ -185,8 +188,20 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
           <p className="border-b border-line px-6 py-2 text-[13px] text-dim">
             {state.activeJobId
               ? tr('Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.')
-              : tr('Transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at evm-wallet-manager.pages.dev.')}
+              : OLD_ADDRESS
+                ? tr('Transactions use real assets and cannot be reversed. Try one wallet with a small amount first.')
+                : tr('Transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at evm-wallet-manager.pages.dev.')}
           </p>
+        )}
+        {WEB && OLD_ADDRESS && (
+          <div className="border-b border-line px-6 py-3">
+            <Notice tone="info" title={tr('This app has a new address: evm-wallet-manager.pages.dev')}>
+              {tr('Wallets and history saved at this old address stay here, they do not move by themselves. To switch, import your private keys at the new address. After that, delete the encrypted vault here in Settings.')}{' '}
+              <a href="https://evm-wallet-manager.pages.dev/app/" className="underline hover:text-ink">
+                evm-wallet-manager.pages.dev/app/
+              </a>
+            </Notice>
+          </div>
         )}
         {scan.running && (
           <div className="border-b border-line px-6 py-2" role="status">

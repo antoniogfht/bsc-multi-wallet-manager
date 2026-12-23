@@ -1,6 +1,6 @@
 # Disclaimer
 
-Please read this document before you use BSC Multi-Wallet Manager (the "Software"). It explains the risks of using the Software. It adds to the [MIT License](LICENSE) and does not restrict any right the license gives you. If this document and the MIT License conflict, the MIT License applies.
+Please read this document before you use EVM Multi-Wallet Manager (the "Software"). It explains the risks of using the Software. It adds to the [MIT License](LICENSE) and does not restrict any right the license gives you. If this document and the MIT License conflict, the MIT License applies.
 
 "Authors" means the authors, copyright holders and contributors of the Software. "You" means anyone who downloads, builds, modifies or uses it.
 

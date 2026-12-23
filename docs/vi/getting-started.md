@@ -1,19 +1,20 @@
-# BSC Multi-Wallet Manager: hướng dẫn tiếng Việt
+# EVM Multi-Wallet Manager: hướng dẫn tiếng Việt
 
 Đây là bản tiếng Việt của phần hướng dẫn sử dụng. Các tài liệu pháp lý, bảo mật và quyền riêng tư chỉ có bản tiếng Anh: [LICENSE](../../LICENSE), [DISCLAIMER.md](../../DISCLAIMER.md), [SECURITY.md](../../SECURITY.md), [PRIVACY.md](../../PRIVACY.md).
 
-Ứng dụng chạy ngay trên máy Windows của bạn để quản lý nhiều ví BNB Smart Chain: xem số dư, gom token từ nhiều ví về một ví, tự cấp BNB làm phí gas rồi thu hồi phần dư.
+Ứng dụng chạy ngay trên máy Windows của bạn để quản lý nhiều ví trên các mạng EVM như Ethereum, BNB Smart Chain, Base, Arbitrum: xem số dư, gom token từ nhiều ví về một ví, tự cấp phí gas rồi thu hồi phần dư. Trước phiên bản 2, ứng dụng tên là BSC Multi-Wallet Manager.
 
 Dự án không có máy chủ riêng và không thu thập dữ liệu của bạn. Private key chỉ được dùng để ký ngay trên máy bạn. Địa chỉ ví và giao dịch đã ký thì phải gửi tới RPC, còn nguồn dữ liệu token nhận địa chỉ ví.
 
-> **Đọc trước khi dùng tiền thật:** phần mềm miễn phí theo giấy phép MIT, không có bảo hành, bạn tự chịu rủi ro khi dùng. Giao dịch blockchain không thể đảo ngược. Test tự động chỉ chạy trên chuỗi giả lập và mã nguồn chưa được đơn vị độc lập kiểm toán. Hãy làm quen bằng `DEMO.bat`, sau đó thử Testnet, rồi thử 1 ví với số tiền nhỏ.
+> **Đọc trước khi dùng tiền thật:** phần mềm miễn phí theo giấy phép MIT, không có bảo hành, bạn tự chịu rủi ro khi dùng. Giao dịch blockchain không thể đảo ngược. Test tự động chỉ chạy trên chuỗi giả lập và mã nguồn chưa được đơn vị độc lập kiểm toán. Hãy làm quen bằng `DEMO.bat`, sau đó thử trên mạng thử nghiệm, rồi thử 1 ví với số tiền nhỏ. Làm lại như vậy với mỗi mạng mới.
 
 ## Bản web
 
-Mở <https://bsc-wallet-manager.pages.dev/app/>, không cần tải hay cài gì. Bản web chạy trên **BSC Mainnet**, nên mọi giao dịch đều dùng tài sản thật.
+Mở <https://evm-wallet-manager.pages.dev/app/>, không cần tải hay cài gì. Bản web chạy trên **mạng thật**, nên mọi giao dịch đều dùng tài sản thật.
 
-- Bản web đã được thử trên chuỗi giả lập và trên bản sao của BSC Mainnet ở máy, chưa thử bằng tiền thật. Hãy bắt đầu với một ví và số tiền nhỏ.
-- Đây là địa chỉ duy nhất. Hãy kiểm tra thanh địa chỉ trước khi nhập private key.
+- Bản web có sẵn 13 mạng chính. Muốn tự thêm mạng khác, bạn phải cho phép trang kết nối tới máy chủ ngoài danh sách cố định. Xem [Chọn mạng](rpc-and-tokens.md#tự-thêm-mạng).
+- Bản web đã được thử trên chuỗi giả lập, chưa thử bằng tiền thật. Hãy bắt đầu với một ví và số tiền nhỏ.
+- Hãy kiểm tra thanh địa chỉ trước khi nhập private key. Địa chỉ cũ `bsc-wallet-manager.pages.dev/app/` cũng của dự án này và vẫn mở cho người đã lưu ví ở đó. Ví không tự chuyển sang địa chỉ mới, bạn cần import lại.
 - Private key và dữ liệu nằm trong trình duyệt của bạn, trang web không nhận được. Xóa dữ liệu trình duyệt là mất danh sách ví, lịch sử và kho mã hóa.
 - Mỗi lần chỉ mở được một tab. Giữ tab mở khi đang chuyển. Nếu lỡ đóng, hãy mở lại trang, nạp lại khóa rồi bấm **Resume**.
 - Bản Windows an toàn hơn, vì mã không bị tải lại mỗi lần mở.
@@ -35,9 +36,9 @@ Nếu port 3000 đang bận, ứng dụng tự chuyển sang 3001, 3002… và m
 ## Dùng lần đầu
 
 1. **Dùng thử với `DEMO.bat`.** Cửa sổ lệnh in ra đường dẫn file ví mẫu, file khóa Master Gas Wallet và địa chỉ đích gợi ý. Đi hết một vòng: import ví, đặt Master Gas Wallet, chuyển token. Nhấn Ctrl+C để dừng (nếu Windows hỏi `Terminate batch job`, gõ `Y`), dữ liệu demo sẽ tự xóa.
-2. **Mở bản thật bằng `START.bat`.** Mặc định là BSC Mainnet. Đổi sang Testnet trong **Cài đặt → Mạng và RPC**.
+2. **Mở bản thật bằng `START.bat`.** Mặc định là BNB Smart Chain. Chọn mạng khác, hoặc tự thêm mạng, ngay ở Dashboard. Xem [Chọn mạng](rpc-and-tokens.md#chọn-mạng).
 3. **Import ví nguồn** ở trang Quản lý ví. Xem [Import nhiều ví](import-wallets.md).
-4. **Đặt Master Gas Wallet** ở trang Gas Manager. Nên dùng ví riêng, chỉ nạp đủ BNB trả gas. Xem [Cấp gas và thu hồi BNB](gas-funding-and-sweep.md).
+4. **Đặt Master Gas Wallet** ở trang Gas Manager. Nên dùng ví riêng, chỉ nạp đủ coin trả gas trên từng mạng bạn dùng. Xem [Cấp gas và thu hồi](gas-funding-and-sweep.md).
 5. **Chuyển token** ở trang Chuyển hàng loạt. Xem [Chuyển token hàng loạt](batch-transfer.md).
 
 Mặc định private key chỉ nằm trong RAM và mất khi tắt ứng dụng. Muốn dùng lại lần sau, hãy tạo **kho mã hóa** trong Cài đặt → Bảo mật.
@@ -46,13 +47,13 @@ Mặc định private key chỉ nằm trong RAM và mất khi tắt ứng dụng
 
 | Trang | Chức năng |
 | --- | --- |
-| Dashboard | Tổng số ví, BNB, giá trị token, giao dịch đang chờ và thất bại |
+| Dashboard | Chọn mạng và tự thêm mạng, tổng số ví, coin, giá trị token, giao dịch đang chờ và thất bại |
 | Quản lý ví | Import, xóa, xóa hàng loạt, tìm kiếm, sao chép, xuất CSV, làm mới |
-| Danh mục token | BNB và token BEP-20 theo token hoặc theo ví, thêm token tùy chỉnh, xuất CSV và Excel |
-| Chuyển hàng loạt | Chọn BNB hoặc token, ví nguồn, ví đích, chế độ chuyển, xem trước, xác nhận |
-| Gas Manager | Master Gas Wallet, dự phòng, trần giá gas, thu hồi BNB riêng |
-| Lịch sử giao dịch | Từng đợt và từng giao dịch, link BscScan, xuất CSV |
-| Cài đặt | Mạng, RPC, API key, số luồng, kho mã hóa, tự khóa |
+| Danh mục token | Coin và token theo token hoặc theo ví, thêm token tùy chỉnh, xuất CSV và Excel |
+| Chuyển hàng loạt | Chọn coin hoặc token, ví nguồn, ví đích, chế độ chuyển, xem trước, xác nhận |
+| Gas Manager | Master Gas Wallet, dự phòng, trần giá gas, thu hồi coin riêng |
+| Lịch sử giao dịch | Từng đợt và từng giao dịch, link trang tra cứu, xuất CSV |
+| Cài đặt | RPC của mạng đang chọn, API key, số luồng, kho mã hóa, tự khóa |
 
 ## Đổi ngôn ngữ
 
@@ -67,8 +68,8 @@ Mặc định private key chỉ nằm trong RAM và mất khi tắt ứng dụng
 
 - [Import nhiều ví](import-wallets.md)
 - [Chuyển token hàng loạt](batch-transfer.md)
-- [Cấp gas và thu hồi BNB](gas-funding-and-sweep.md)
-- [Cấu hình RPC và tìm token](rpc-and-tokens.md)
+- [Cấp gas và thu hồi](gas-funding-and-sweep.md)
+- [Chọn mạng, cấu hình RPC và tìm token](rpc-and-tokens.md)
 - [Bảo mật (tiếng Anh)](../../SECURITY.md)
 
 ## Cấu hình bằng file .env (không bắt buộc)
@@ -78,7 +79,10 @@ Mọi thứ đều chỉnh được trong giao diện. Nếu muốn dùng file, 
 ## Giới hạn đã biết
 
 - **API key riêng chưa được thử thật.** Phần dùng key của Binplorer, Moralis, Ankr, NodeReal viết theo tài liệu của họ và chỉ kiểm thử bằng phản hồi giả lập. Nếu một nhà cung cấp lỗi, ứng dụng báo cảnh báo và vẫn chạy bằng nguồn còn lại.
-- **Tìm token miễn phí có hạn mức:** 100 ví mỗi giờ và 100 token mỗi ví. Vượt mức thì ứng dụng báo rõ; một API key Binplorer miễn phí nâng giới hạn này. Xem [Cấu hình RPC và tìm token](rpc-and-tokens.md).
+- **Liệt kê đủ token mà không cần API key** chỉ có trên BNB Smart Chain và Ethereum. Ở mạng khác, ứng dụng dò theo danh sách token công khai và token bạn tự thêm.
+- **Vài mạng còn sót lại một ít coin trong ví sau khi thu hồi:** Base, OP Mainnet, opBNB, Scroll, Arbitrum One.
+- **Không có bridge và swap.** Tài sản ở mạng nào thì nằm nguyên mạng đó.
+- **Tìm token miễn phí có hạn mức:** 100 ví mỗi giờ và 100 token mỗi ví. Vượt mức thì ứng dụng báo rõ. Một API key Binplorer miễn phí nâng giới hạn này. Xem [Tìm token trong ví](rpc-and-tokens.md#tìm-token-trong-ví).
 - **Chưa có tăng phí hay thay thế giao dịch bị kẹt.** Giao dịch chờ lâu được giữ ở trạng thái Pending và theo dõi nền.
 - **Token tính phí khi chuyển:** ví đích nhận ít hơn số gửi. Ứng dụng hiện số thực nhận sau khi giao dịch xong, không đoán trước ở bản xem trước.
 - **Giá USD** lấy từ DefiLlama và DexScreener, chỉ để tham khảo. Token không có giá hiện dấu "—", không tính vào tổng.

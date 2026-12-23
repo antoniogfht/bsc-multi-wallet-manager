@@ -1,6 +1,8 @@
 # Third-Party Notices
 
-This repository contains only the source code of BSC Multi-Wallet Manager. The packages below are not included in it. They are downloaded from the npm registry when you install the app, each under its own license.
+This repository contains only the source code of EVM Multi-Wallet Manager. The packages below are not included in it. They are downloaded from the npm registry when you install the app, each under its own license.
+
+The list of public networks in `server/core/known-networks.json` (names, coins, public RPCs and block explorers) is taken from [viem](https://github.com/wevm/viem). Its license is at the end of this file.
 
 ## Packages used by the app
 
@@ -46,7 +48,7 @@ The test contract `MiniMulticall3` in `test/contracts/TestTokens.sol` implements
 The app can read data from these services. Their own terms apply, and some of them limit commercial or heavy use.
 
 - Token balances of a wallet: [Ethplorer / Binplorer](https://ethplorer.io), Binance Web3, [Moralis](https://moralis.com), [Ankr](https://www.ankr.com), [NodeReal](https://nodereal.io)
-- Token list: [PancakeSwap](https://tokens.pancakeswap.finance)
+- Token lists: [PancakeSwap](https://tokens.pancakeswap.finance), [Uniswap](https://tokenlists.org), [CoinGecko](https://www.coingecko.com)
 - Prices: [DefiLlama](https://defillama.com), [DexScreener](https://dexscreener.com)
 
 ## Reference
@@ -54,3 +56,29 @@ The app can read data from these services. Their own terms apply, and some of th
 The project [wallet-manager-evm-sol](https://github.com/Marchkkkk/wallet-manager-evm-sol) (MIT) was studied for ideas and risks. No source code was copied from it.
 
 All product names and trademarks belong to their owners.
+
+## License of viem
+
+```text
+MIT License
+
+Copyright (c) 2023-present weth, LLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

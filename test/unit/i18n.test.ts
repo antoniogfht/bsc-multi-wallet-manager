@@ -54,7 +54,7 @@ const argumentOf = ({ node, src }: Found, names: RegExp): boolean =>
 const TERMS = [
   ...['Block', 'Blockchain', 'CSV', 'Cancel', 'Cancelled', 'Completed'],
   ...['Contract', 'Contract address', 'EVM Multi-Wallet', 'Excel', 'Failed', 'Gas', 'Gas Funding', 'Gas Manager', 'Import private key', 'Manager', 'Pending'],
-  ...['Private key', 'Processing', 'RPC', 'RPC URL', 'Skipped', 'Success', 'Sweep', 'Token', 'Tx hash', 'USD', 'gwei'],
+  ...['Private key', 'Processing', 'RPC', 'RPC URL', 'Skipped', 'Success', 'Sweep', 'Token', 'evm-wallet-manager.pages.dev/app/', 'Tx hash', 'USD', 'gwei'],
 ];
 /** Product names and HTTP status lines in server messages. */
 const NAMES = /^(Contract address|Tx hash|BNB Smart Chain( Testnet)?|Ethereum Sepolia|Arbitrum One|OP Mainnet|Binance Web3|NodeReal MegaNode|(\{0\}: )?HTTP \{\d\})$/;
