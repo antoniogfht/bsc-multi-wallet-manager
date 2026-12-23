@@ -4,11 +4,11 @@ import { useState } from 'react';
 import type { TxPurpose, TxStatus } from '../../../shared/types.ts';
 import { api } from '../lib/api.ts';
 import { bnb, exactUnits, shortUnits, when } from '../lib/format.ts';
-import { say, tr } from '../lib/i18n.ts';
+import { coin, say, tr } from '../lib/i18n.ts';
 import type { UiText } from '../lib/i18n.ts';
 import { AddressText, Empty, Loading, Pager, Status, TableFrame } from './ui.tsx';
 
-const PURPOSE: Record<TxPurpose, UiText> = { fund: 'Fund gas', transfer: 'Transfer token', sweep: 'Sweep BNB' };
+const PURPOSE: Record<TxPurpose, UiText> = { fund: 'Fund gas', transfer: 'Transfer token', sweep: 'Sweep {coin}' };
 
 function TxStatusText({ status }: { status: TxStatus }) {
   switch (status) {
@@ -51,7 +51,7 @@ export function TxTable({ purpose, status, search }: { purpose?: TxPurpose | und
               <th>{tr('From')}</th>
               <th>{tr('To')}</th>
               <th className="right">{tr('Amount')}</th>
-              <th className="right">{tr('Gas fee (BNB)')}</th>
+              <th className="right">{tr('Gas fee ({coin})')}</th>
               <th>{tr('Status')}</th>
               <th>Tx hash</th>
             </tr>
@@ -60,7 +60,7 @@ export function TxTable({ purpose, status, search }: { purpose?: TxPurpose | und
             {data.rows.map((t) => (
               <tr key={t.id}>
                 <td className="num whitespace-nowrap">{when(t.createdAt)}</td>
-                <td className="whitespace-nowrap">{t.purpose === 'transfer' && t.token === null ? tr('Transfer BNB') : tr(PURPOSE[t.purpose])}</td>
+                <td className="whitespace-nowrap">{t.purpose === 'transfer' && t.token === null ? tr('Transfer {coin}') : tr(PURPOSE[t.purpose])}</td>
                 <td>
                   <AddressText value={t.from} />
                 </td>
@@ -68,7 +68,7 @@ export function TxTable({ purpose, status, search }: { purpose?: TxPurpose | und
                   <AddressText value={t.to} />
                 </td>
                 <td className="right" title={exactUnits(t.amount, t.tokenDecimals ?? 18)}>
-                  {shortUnits(t.amount, t.tokenDecimals ?? 18)} {t.tokenSymbol ?? 'BNB'}
+                  {shortUnits(t.amount, t.tokenDecimals ?? 18)} {t.tokenSymbol ?? coin}
                 </td>
                 <td className="right">{t.fee ? bnb(t.fee, 8) : '—'}</td>
                 <td>

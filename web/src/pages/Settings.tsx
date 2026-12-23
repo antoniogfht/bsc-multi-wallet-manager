@@ -1,13 +1,14 @@
 import { KeyRound, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { MIN_PASSWORD_LENGTH } from '../../../shared/constants.ts';
-import type { ChainId, IndexerName } from '../../../shared/types.ts';
+import type { IndexerName } from '../../../shared/types.ts';
 import { Button, Dialog, Field, Notice, NumberField, PageHeader, Panel, SecretInput, Status, TableFrame, TextInput, Toggle } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import { ago } from '../lib/format.ts';
 import { useAction, useReadyState } from '../lib/hooks.ts';
 import { rich, say, tr } from '../lib/i18n.ts';
 import type { UiText } from '../lib/i18n.ts';
+import { allowOwnNetworks } from '../lib/ownNetworks.ts';
 import { WEB } from '../lib/version.ts';
 import { useSection } from '../lib/settings.ts';
 
@@ -22,7 +23,7 @@ function SaveButton({ dirty, busy, save }: { dirty: boolean; busy: boolean; save
 }
 
 function NetworkPanel() {
-  const { settings, networks, network, networkStatus, secrets } = useReadyState();
+  const { network, networkStatus, secrets, ownNetworks } = useReadyState();
   const { busy, run } = useAction();
   const section = useSection('rpc');
   const [rpcText, setRpcText] = useState('');
@@ -32,31 +33,20 @@ function NetworkPanel() {
     <Panel title={tr('Network and RPC')} actions={<SaveButton {...section} />}>
       <div className="space-y-5">
         <div className="grid gap-5 md:grid-cols-3">
-          <Field label={tr('Blockchain network')} hint={network.isTest ? tr('Test network, tokens have no real value.') : tr('Transactions use real assets.')}>
-            {(id) => (
-              <select
-                id={id}
-                className="field"
-                disabled={busy}
-                value={settings.activeChainId}
-                onChange={(e) => {
-                  const activeChainId = Number(e.target.value) as ChainId;
-                  void run(() => api.saveSettings({ ...settings, activeChainId }), tr('Network changed'));
-                }}
-              >
-                {networks.map((n) => (
-                  <option key={n.chainId} value={n.chainId}>
-                    {say(n.name)} (chain {n.chainId})
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          <div>
+            <p className="mb-1.5 font-medium">{tr('Selected network')}</p>
+            <p className="py-[7px]">
+              <strong>{say(network.name)}</strong> <span className="num text-dim">{tr('chain ID {0}', network.chainId)}</span>
+            </p>
+            <a href="#/dashboard" className="text-[13px] text-dim underline hover:text-ink">
+              {tr('Change the network on the Dashboard')}
+            </a>
+          </div>
           <NumberField label={tr('Limit per RPC')} unit={tr('requests/second')} value={section.draft.requestsPerSecond} onChange={(requestsPerSecond) => section.patch({ requestsPerSecond })} min={1} max={200} />
           <NumberField label={tr('RPC timeout')} unit={tr('milliseconds')} value={section.draft.timeoutMs} onChange={(timeoutMs) => section.patch({ timeoutMs })} min={1000} max={60000} />
         </div>
-        {/* The security policy of the website allows a fixed list of servers only, so a custom RPC could not work there. */}
-        {!WEB && (
+        {/* Without the user's permission the web version may contact a fixed list of servers only, so an own RPC could not work. */}
+        {ownNetworks && (
           <>
             <Toggle
               checked={section.draft.useDefaultRpcs}
@@ -80,7 +70,7 @@ function NetworkPanel() {
           </>
         )}
         <div className="flex flex-wrap gap-2">
-          {!WEB && (
+          {ownNetworks && (
             <Button
               busy={busy}
               disabled={urls.length === 0}
@@ -102,6 +92,19 @@ function NetworkPanel() {
             {tr('Check again')}
           </Button>
         </div>
+
+        {WEB && ownNetworks && (
+          <Notice
+            tone="info"
+            actions={
+              <Button disabled={busy} onClick={() => allowOwnNetworks(false)}>
+                {tr('Turn off and reload')}
+              </Button>
+            }
+          >
+            {tr('Your own networks and RPCs are allowed, so this page may contact any https address. Turn this off to go back to the fixed list of servers. Networks you added are kept and hidden.')}
+          </Notice>
+        )}
 
         <TableFrame max={false}>
           <table className="data-table">
@@ -137,7 +140,7 @@ function NetworkPanel() {
 }
 
 const INDEXERS: [IndexerName, title: string, site: string, free?: UiText][] = [
-  ['binplorer', 'Binplorer', 'ethplorer.io', 'free'],
+  ['binplorer', 'Ethplorer / Binplorer', 'ethplorer.io', 'free'],
   ['moralis', 'Moralis', 'moralis.com'],
   ['ankr', 'Ankr Advanced API', 'ankr.com'],
   ['nodereal', 'NodeReal MegaNode', 'nodereal.io'],
@@ -178,27 +181,38 @@ function IndexerRow({ name, title, site }: { name: IndexerName; title: string; s
 }
 
 function DiscoveryPanel() {
+  const { network } = useReadyState();
   const section = useSection('discovery');
+  const { tokenList, openSources, indexers } = network;
+  const sources = openSources.join(', ');
   return (
     <Panel title={tr('Find tokens in wallets')} actions={<SaveButton {...section} />}>
       <div className="space-y-5">
         <Toggle
           checked={section.draft.usePancakeList}
           onChange={(usePancakeList) => section.patch({ usePancakeList })}
-          label={tr('Check against the PancakeSwap token list')}
+          label={tokenList ? tr('Check against the {0}', say(tokenList)) : tr('Check against public token lists')}
           hint={tr('No API key needed. Finds only tokens that are on the list.')}
         />
         <Toggle
           checked={section.draft.useIndexers}
           onChange={(useIndexers) => section.patch({ useIndexers })}
           label={tr('List every token through external data sources')}
-          hint={tr('No API key needed: uses Binplorer and Binance Web3. Your wallet addresses are sent to these providers. Private keys are not.')}
+          hint={
+            sources
+              ? tr('No API key needed: uses {0}. Your wallet addresses are sent there. Private keys are not.', sources)
+              : indexers.length > 0
+                ? tr('No free source covers {0}. With an API key below, your wallet addresses are sent to that provider. Private keys are not.', say(network.name))
+                : tr('No source can list every token on {0}. Add missing tokens by contract address on the Token portfolio page.', say(network.name))
+          }
         />
-        <p className="text-[13px] text-dim">
-          {tr('The free version of Binplorer allows 20 wallets per minute, 100 wallets per hour and 100 tokens per wallet. If you have more wallets, enter an API key below for a faster and fuller scan.')}
-        </p>
-        <div className="space-y-2 border-t border-line pt-4">
-          {INDEXERS.map(([name, title, site, free]) => (
+        {openSources[0] && (
+          <p className="text-[13px] text-dim">
+            {tr('The free version of {0} allows 20 wallets per minute, 100 wallets per hour and 100 tokens per wallet. If you have more wallets, enter an API key below for a faster and fuller scan.', openSources[0])}
+          </p>
+        )}
+        <div className="space-y-2 border-t border-line pt-4 empty:hidden">
+          {INDEXERS.filter(([name]) => indexers.includes(name)).map(([name, title, site, free]) => (
             <IndexerRow key={name} name={name} title={title} site={free ? `${site}, ${tr(free)}` : site} />
           ))}
         </div>
@@ -352,7 +366,7 @@ export function SettingsPage() {
       <div className="space-y-5">
         <NetworkPanel key={network.chainId} />
         <DiscoveryPanel />
-        <BatchPanel />
+        <BatchPanel key={`batch${network.chainId}`} />
         <SecurityPanel />
         <p className="text-dim">
           {rich(

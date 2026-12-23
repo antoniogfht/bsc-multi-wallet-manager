@@ -29,6 +29,14 @@ const listeners = new Set<() => void>();
 
 export const getLang = (): Lang => lang;
 
+/** Symbol of the selected network's own coin, such as BNB or ETH. It stands for `{coin}` in every interface text. */
+export let coin = 'ETH';
+
+/** Called when a new state arrives, before anything is drawn with it. */
+export function setCoin(symbol: string): void {
+  coin = symbol;
+}
+
 export function setLang(next: Lang): void {
   lang = next;
   document.documentElement.lang = next;
@@ -50,7 +58,7 @@ export const useLang = (): Lang => useSyncExternalStore(subscribe, getLang);
 
 function template(key: UiText): string {
   const text = (WEB && WEB_TEXT[key]) || key;
-  return lang === 'vi' ? UI_VI[text] : text;
+  return (lang === 'vi' ? UI_VI[text] : text).replaceAll('{coin}', () => coin);
 }
 
 /** Interface text in the selected language. */

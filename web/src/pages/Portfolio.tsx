@@ -5,9 +5,9 @@ import { AddressText, Button, Dialog, Empty, Field, IconButton, Loading, Notice,
 import { api, downloadExport } from '../lib/api.ts';
 import { ago, bnb, exactUnits, shortUnits, usd } from '../lib/format.ts';
 import { navigate, useAction, usePortfolio, useReadyState, useRoute, useWallets } from '../lib/hooks.ts';
-import { rich, say, tokenName, tr } from '../lib/i18n.ts';
+import { coin, rich, say, tokenName, tr } from '../lib/i18n.ts';
 
-const SOURCE = { default: 'Popular token', custom: 'Added by you', list: 'PancakeSwap', indexer: 'Indexer' } as const;
+const SOURCE = { default: 'Popular token', custom: 'Added by you', list: 'Token list', indexer: 'Indexer' } as const;
 
 function TokenName({ token }: { token: PortfolioToken }) {
   return (
@@ -51,7 +51,7 @@ function AddTokenDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** BNB row at the top of the list, like the Assets section of BscScan. */
+/** The network's own coin, first in the list. */
 function NativeRows({ data, labels, open, onToggle }: { data: Portfolio; labels: Map<Address, string>; open: boolean; onToggle: () => void }) {
   return (
     <>
@@ -62,7 +62,7 @@ function NativeRows({ data, labels, open, onToggle }: { data: Portfolio; labels:
           )}
         </td>
         <td>
-          <strong>BNB</strong> <span className="text-faint">{tr('Native coin')}</span>
+          <strong>{coin}</strong> <span className="text-faint">{tr('Native coin')}</span>
         </td>
         <td className="text-faint">—</td>
         <td className="right">{data.native.length}</td>
@@ -73,7 +73,7 @@ function NativeRows({ data, labels, open, onToggle }: { data: Portfolio; labels:
         <td className="right">{usd(data.nativeUsdMicros)}</td>
         <td className="whitespace-nowrap text-dim">Blockchain</td>
         <td className="right whitespace-nowrap">
-          {data.native.length > 0 && <IconButton icon={ArrowLeftRight} label={tr('Transfer BNB')} onClick={() => navigate('transfer?token=native')} />}
+          {data.native.length > 0 && <IconButton icon={ArrowLeftRight} label={tr('Transfer {coin}')} onClick={() => navigate('transfer?token=native')} />}
         </td>
       </tr>
       {open &&
@@ -266,7 +266,7 @@ export function PortfolioPage() {
       [r.symbol, r.name, r.contract ?? '', r.wallet, labels.get(r.wallet) ?? ''].some((s) => s.toLowerCase().includes(q));
     const native: FlatRow[] =
       show !== 'hidden'
-        ? (data?.native ?? []).map((h) => ({ wallet: h.wallet, symbol: 'BNB', name: 'BNB', contract: null, balance: h.balance, decimals: 18, usdMicros: h.usdMicros }))
+        ? (data?.native ?? []).map((h) => ({ wallet: h.wallet, symbol: coin, name: coin, contract: null, balance: h.balance, decimals: 18, usdMicros: h.usdMicros }))
         : [];
     const held = (data?.tokens ?? [])
       .filter((t) => t.hidden === (show === 'hidden'))
@@ -298,7 +298,7 @@ export function PortfolioPage() {
         {rich(
           '{0} in tokens and {1}{2} in {3} {3|wallet|wallets}',
           <strong className="text-ink">{usd(dashboard.tokenUsdMicros)}</strong>,
-          <strong className="text-ink">{bnb(data.nativeTotal)} BNB</strong>,
+          <strong className="text-ink">{bnb(data.nativeTotal)} {coin}</strong>,
           data.nativeUsdMicros !== null && ` (${usd(data.nativeUsdMicros)})`,
           dashboard.walletCount,
         )}

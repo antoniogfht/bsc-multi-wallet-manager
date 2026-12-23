@@ -259,7 +259,7 @@ describe('problematic tokens', () => {
     const plan = await rig.plan(silent, [w], newWallet().address);
     const job = await rig.execute(plan.id);
     expect(job.items[0]).toMatchObject({ status: 'review', transferState: 'unknown' });
-    expect(() => rig.services.engine.retry(plan.id, null, false)).toThrow(/BscScan/);
+    expect(() => rig.services.engine.retry(plan.id, null, false)).toThrow(/block explorer/);
   });
 });
 

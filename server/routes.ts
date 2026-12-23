@@ -7,9 +7,10 @@
 
 import { getAddress, isAddress } from 'viem';
 import { z } from 'zod';
-import { vietnameseOf } from '../shared/i18n.ts';
+import { fill, vietnameseOf } from '../shared/i18n.ts';
 import { EXPORT_VI } from '../shared/messages.vi.ts';
-import type { Address, ApiErrorBody } from '../shared/types.ts';
+import type { Address, ApiErrorBody, NetworkCandidate, Settings } from '../shared/types.ts';
+import { searchKnown } from './core/customNetworks.ts';
 import { AppError, errorMessage } from './core/errors.ts';
 import { toCsv, toXlsx } from './core/exporter.ts';
 import type { Table } from './core/exporter.ts';
@@ -58,7 +59,7 @@ const schemas = {
     z.object({ address }).strict(),
   ]),
   transfer: z.object({
-    /** 'native' = transfer BNB. */
+    /** 'native' = transfer the network's own coin. */
     token: z.union([z.literal('native'), address]),
     sources: addresses,
     destination: z.string().max(100),
@@ -75,6 +76,16 @@ const schemas = {
     itemIds: z.array(z.number().int().positive()).max(5000).nullable(),
     acknowledgeReview: z.boolean(),
   }),
+  chain: z.object({ chainId: z.number().int().positive() }),
+  detect: z.object({ rpcUrl: z.string().trim().min(1).max(500) }),
+  addNetwork: z.object({
+    rpcUrl: z.string().trim().min(1).max(500),
+    name: z.string().max(200),
+    nativeSymbol: z.string().max(100),
+    explorer: z.string().max(500).nullable(),
+    isTest: z.boolean(),
+  }),
+  known: z.object({ q: z.string().max(100).default('') }),
   rpcs: z.object({ urls: z.array(z.string().max(500)).max(10) }),
   apiKey: z.object({ name: z.enum(['moralis', 'ankr', 'nodereal', 'binplorer']), value: z.string().trim().max(2000).nullable() }),
   txQuery: z.object({
@@ -272,8 +283,34 @@ export function registerRoutes(app: ApiRouter, services: Services): void {
     return store.listTxs({ ...q, chainId: services.chainId });
   });
 
+  // ---------- Networks ----------
+  app.get('/api/networks/known', async (req) => searchKnown(parse(schemas.known, req.query).q));
+  app.post('/api/networks/detect', async (req): Promise<NetworkCandidate> => {
+    const { chainId, known, offeredAs, gasPrice, leavesDust } = await services.detectNetwork(parse(schemas.detect, req.body).rpcUrl);
+    return { chainId, known, offeredAs, gasPrice, leavesDust };
+  });
+  app.post('/api/networks', async (req) => {
+    const { rpcUrl, ...details } = parse(schemas.addNetwork, req.body);
+    return services.addNetwork(rpcUrl, details);
+  });
+  app.post('/api/networks/select', async (req) => {
+    services.selectNetwork(parse(schemas.chain, req.body).chainId);
+    return { ok: true };
+  });
+  app.post('/api/networks/delete', async (req) => {
+    services.removeNetwork(parse(schemas.chain, req.body).chainId);
+    return { ok: true };
+  });
+
   // ---------- Settings ----------
-  app.put('/api/settings', async (req) => services.updateSettings(req.body));
+  app.put('/api/settings', async (req) => {
+    // Gas limits belong to one network: a page that still shows another one must not save them here.
+    const chainId = (req.body as Partial<Settings> | null)?.activeChainId;
+    if (typeof chainId === 'number' && chainId !== services.chainId) {
+      throw new AppError('WRONG_NETWORK', 'The selected network has changed. Reload the page and save again', 409);
+    }
+    return services.updateSettings(req.body);
+  });
   app.put('/api/settings/rpcs', async (req) => {
     services.setCustomRpcs(services.chainId, parse(schemas.rpcs, req.body).urls);
     return { ok: true };
@@ -297,7 +334,7 @@ export function registerRoutes(app: ApiRouter, services: Services): void {
     const vietnamese = parse(z.object({ lang: z.enum(['en', 'vi']).default('en') }), req.query).lang === 'vi';
     const source =
       kind === 'wallets.csv' ? walletTable(services) : kind === 'transactions.csv' ? txTable(services) : holdingTable(services);
-    const table = vietnamese ? vietnameseTable(source, kind === 'transactions.csv') : source;
+    const table = vietnamese ? vietnameseTable(source, kind === 'transactions.csv', coinOf(services)) : source;
     const xlsx = kind.endsWith('.xlsx');
     const sheet = 'Token balances';
     const body = xlsx ? toXlsx(vietnamese ? (EXPORT_VI[sheet] ?? sheet) : sheet, table) : toCsv(table);
@@ -311,8 +348,9 @@ export function registerRoutes(app: ApiRouter, services: Services): void {
 // ---------- Export tables ----------
 
 /** Translates column titles, transaction types and error sentences. Labels, token names and numbers stay as they are. */
-function vietnameseTable([header = [], ...rows]: Table, isTxs: boolean): Table {
-  const word = (s: string): string => EXPORT_VI[s] ?? s;
+function vietnameseTable([header = [], ...rows]: Table, isTxs: boolean, coin: string): Table {
+  const withCoin = new Map(['Gas fee ({0})', 'Sweep {0}', 'Transfer {0}'].map((en) => [fill(en, [coin]), fill(EXPORT_VI[en] ?? en, [coin])]));
+  const word = (s: string): string => EXPORT_VI[s] ?? withCoin.get(s) ?? s;
   return [
     header.map(word),
     ...(isTxs ? rows.map((r) => r.map((cell, i) => (i === 1 ? word(cell) : i === 9 ? vietnameseOf(cell) : cell))) : rows),
@@ -322,9 +360,11 @@ function vietnameseTable([header = [], ...rows]: Table, isTxs: boolean): Table {
 const time = (ms: number): string => new Date(ms).toLocaleString('sv-SE');
 const usd = (micros: string | null): string => (micros === null ? '' : formatUnits(BigInt(micros), 6));
 
+const coinOf = (s: Services): string => s.network(s.chainId).nativeSymbol;
+
 function walletTable(s: Services): Table {
   return [
-    ['No.', 'Label', 'Wallet address', 'BNB', 'Total USD', 'Token types', 'Updated at'],
+    ['No.', 'Label', 'Wallet address', coinOf(s), 'Total USD', 'Token types', 'Updated at'],
     ...s.portfolio.listWallets(s.chainId).map((w) => [
       String(w.index),
       w.label,
@@ -340,6 +380,7 @@ function walletTable(s: Services): Table {
 function holdingTable(s: Services): Table {
   const p = s.portfolio.portfolio(s.chainId);
   const labels = s.portfolio.labels();
+  const coin = coinOf(s);
   const row = (wallet: Address, symbol: string, name: string, contract: string, balance: string, value: string | null): string[] => [
     wallet,
     labels.get(wallet) ?? '',
@@ -351,7 +392,7 @@ function holdingTable(s: Services): Table {
   ];
   return [
     ['Wallet', 'Label', 'Token', 'Token name', 'Contract address', 'Balance', 'USD value'],
-    ...p.native.map((h) => row(h.wallet, 'BNB', 'BNB', '', formatBnb(BigInt(h.balance)), h.usdMicros)),
+    ...p.native.map((h) => row(h.wallet, coin, coin, '', formatBnb(BigInt(h.balance)), h.usdMicros)),
     ...p.tokens
       .filter((t) => !t.hidden)
       .flatMap((t) =>
@@ -361,16 +402,17 @@ function holdingTable(s: Services): Table {
 }
 
 function txTable(s: Services): Table {
-  const labels = { fund: 'Fund gas', transfer: 'Transfer token', sweep: 'Sweep BNB' };
+  const coin = coinOf(s);
+  const labels = { fund: 'Fund gas', transfer: 'Transfer token', sweep: `Sweep ${coin}` };
   const { rows } = s.store.listTxs({ chainId: s.chainId, limit: 100_000, offset: 0 });
   return [
-    ['Time', 'Type', 'From', 'To', 'Token', 'Amount', 'Gas fee (BNB)', 'Status', 'Tx hash', 'Error'],
+    ['Time', 'Type', 'From', 'To', 'Token', 'Amount', `Gas fee (${coin})`, 'Status', 'Tx hash', 'Error'],
     ...rows.map((t) => [
       time(t.createdAt),
-      t.purpose === 'transfer' && t.token === null ? 'Transfer BNB' : labels[t.purpose],
+      t.purpose === 'transfer' && t.token === null ? `Transfer ${coin}` : labels[t.purpose],
       t.from,
       t.to,
-      t.tokenSymbol ?? 'BNB',
+      t.tokenSymbol ?? coin,
       formatUnits(BigInt(t.amount), t.tokenDecimals ?? 18),
       t.fee === null ? '' : formatBnb(BigInt(t.fee)),
       t.status,

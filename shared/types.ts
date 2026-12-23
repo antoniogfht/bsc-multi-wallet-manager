@@ -2,13 +2,16 @@
  * Types shared by the backend and the frontend.
  * On-chain amounts are always passed as integer STRINGS (smallest unit / wei), never as number,
  * to avoid floating point errors.
+ *
+ * The app started on BNB Smart Chain. Fields with "bnb" in their name hold the native coin of whichever network they
+ * belong to; the names stayed, so that databases of older versions keep working.
  */
 
 export type Address = `0x${string}`;
 export type Hash = `0x${string}`;
 
-/** 56 = BSC Mainnet, 97 = BSC Testnet, 31337 = local simulated chain (only with LOCAL_RPC_URL). */
-export type ChainId = 56 | 97 | 31337;
+/** EVM chain ID, for example 1 = Ethereum, 56 = BNB Smart Chain. 31337 = local simulated chain (only with LOCAL_RPC_URL). */
+export type ChainId = number;
 
 export interface NetworkInfo {
   chainId: ChainId;
@@ -16,6 +19,36 @@ export interface NetworkInfo {
   nativeSymbol: string;
   explorer: string | null;
   isTest: boolean;
+  /** Added by the user. */
+  custom: boolean;
+  /** Public token list checked during a scan. */
+  tokenList: string | null;
+  /** Sources that list every token of a wallet without an API key. */
+  openSources: string[];
+  /** Sources that do the same with the user's own API key. */
+  indexers: IndexerName[];
+  /** The exact fee is known only once a transaction is in a block, so a sweep leaves a tiny amount behind. */
+  leavesDust: boolean;
+}
+
+/** An entry of the catalogue of public networks that comes with the app. */
+export interface KnownNetwork {
+  chainId: ChainId;
+  name: string;
+  nativeSymbol: string;
+  rpcUrl: string;
+  explorer: string | null;
+  isTest: boolean;
+}
+
+/** What the app found out about a network from its RPC, before the user adds it. */
+export interface NetworkCandidate {
+  chainId: ChainId;
+  known: KnownNetwork | null;
+  /** Name of the network when it is already in the list. */
+  offeredAs: string | null;
+  gasPrice: string;
+  leavesDust: boolean;
 }
 
 export interface VaultStatus {
@@ -320,6 +353,8 @@ export interface MasterWallet {
 
 export interface AppState {
   version: string;
+  /** Whether the user may add networks and RPCs of their own. Off in the web version until the user allows it. */
+  ownNetworks: boolean;
   networks: NetworkInfo[];
   network: NetworkInfo;
   networkStatus: NetworkStatus;

@@ -1,8 +1,10 @@
 /** On-chain balance scan, token discovery through (mocked) indexers, and prices. */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { fetchPancakeTokens, INDEXERS, openBinance, openBinplorer, SourceLimitError } from '../../server/core/indexers.ts';
+import { fetchTokenList, INDEXERS, openBinance, openExplorer, SourceLimitError } from '../../server/core/indexers.ts';
 import type { FetchLike } from '../../server/core/indexers.ts';
+import { buildNetworks } from '../../server/core/networks.ts';
+import type { NetworkDef } from '../../server/core/networks.ts';
 import { fetchPrices } from '../../server/core/prices.ts';
 import { DEFAULT_SETTINGS } from '../../server/core/settings.ts';
 import { Services } from '../../server/services.ts';
@@ -11,6 +13,9 @@ import type { ServiceOptions } from '../../server/services.ts';
 import { newWallet, newWallets, Rig, testConfig, until } from '../helpers/rig.ts';
 import type { TestWallet } from '../helpers/rig.ts';
 import { BNB, FaultyRpc, TestChain } from '../helpers/testchain.ts';
+
+const network = (id: number): NetworkDef => buildNetworks(null).get(id) as NetworkDef;
+const BSC_PRICES = { coin: 'binancecoin', llama: 'bsc', dex: 'bsc' };
 
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -107,7 +112,7 @@ describe('on-chain balance scan', () => {
     await expect(services.portfolio.addCustomToken(56, 'abc')).rejects.toThrow(/Invalid/);
     await expect(services.portfolio.addCustomToken(56, newWallet().address)).rejects.toThrow(/is not a smart contract/);
     const notToken = await chain.deploy('MiniMulticall3');
-    await expect(services.portfolio.addCustomToken(56, notToken)).rejects.toThrow(/is not a BEP-20 token/);
+    await expect(services.portfolio.addCustomToken(56, notToken)).rejects.toThrow(/is not a token/);
   });
 
   it('a network without Multicall3 still reads every balance', async () => {
@@ -186,7 +191,7 @@ describe('token discovery', () => {
   const run = (name: IndexerName, fetchFn: FetchLike): Promise<Address[]> => {
     const ix = INDEXERS.find((i) => i.name === name);
     if (!ix) throw new Error('missing indexer');
-    return ix.discover(wallet, 56, 'KEY', fetchFn);
+    return ix.discover(wallet, network(56), 'KEY', fetchFn);
   };
 
   it('Moralis: follows the cursor to the last page', async () => {
@@ -233,8 +238,11 @@ describe('token discovery', () => {
     }
   });
 
-  it('the PancakeSwap list is used on Mainnet only', async () => {
-    expect(await fetchPancakeTokens(97, () => Promise.reject(new Error('must not be called')))).toEqual([]);
+  it('a public token list gives only the tokens of the selected network', async () => {
+    const list = { title: 'Uniswap token list', url: 'https://tokens.uniswap.org/' };
+    const tokens = [{ chainId: 1, address: tokenA }, { chainId: 10, address: tokenB }, { chainId: 1, address: 'broken' }];
+    expect(await fetchTokenList(list, 1, async () => json({ tokens }))).toEqual([tokenA]);
+    expect(network(97).sources.list).toBeUndefined();
   });
 });
 
@@ -460,6 +468,7 @@ describe('lists every token of a wallet without an API key', () => {
     const wallet = '0x8747f823D84572d64493F0ee9240dD5eB72a9B0A' as const;
     const token = '0xe340a07E5C02BAe32f3265dDFe1BEa52FF217cAE' as const;
     const urls: string[] = [];
+    const openBinplorer = openExplorer({ title: 'Binplorer', host: 'api.binplorer.com' });
     expect(
       await openBinplorer.discover(wallet, async (url) => {
         urls.push(url);
@@ -481,7 +490,7 @@ describe('token prices', () => {
   const scam = '0x1111111111111111111111111111111111111111' as const;
 
   it('ignores low-confidence prices and thin liquidity pools', async () => {
-    const r = await fetchPrices([cake, scam], async (url) =>
+    const r = await fetchPrices([cake, scam], BSC_PRICES, async (url) =>
       url.includes('llama')
         ? json({ coins: { [`bsc:${scam}`]: { price: 1_000_000, confidence: 0.2 }, 'coingecko:binancecoin': { price: 450, confidence: 1 } } })
         : json([
@@ -496,7 +505,7 @@ describe('token prices', () => {
   });
 
   it('a failing price API does not break the scan', async () => {
-    const r = await fetchPrices([cake], () => Promise.reject(new Error('offline')));
+    const r = await fetchPrices([cake], BSC_PRICES, () => Promise.reject(new Error('offline')));
     expect(r.tokens.size).toBe(0);
     expect(r.warnings).toHaveLength(2);
   });

@@ -21,7 +21,7 @@ export default defineConfig({
     },
   ],
   test: {
-    include: ['test/web/*.test.ts', 'test/integration/{api,background,batch,hardening,native,portfolio,resilience}.test.ts', 'test/unit/{hardening,math,security}.test.ts'],
+    include: ['test/web/*.test.ts', 'test/integration/{api,background,batch,hardening,native,networks,portfolio,resilience}.test.ts', 'test/unit/{hardening,math,security}.test.ts'],
     environment: 'node',
     setupFiles: ['test/helpers/webCore.ts'],
     env: { LOG_LEVEL: 'error' },

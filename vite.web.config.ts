@@ -8,12 +8,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
-import { allowedServers, contentPolicy, WEB_CHAINS } from './browser/networks.ts';
+import { contentPolicy } from './browser/networks.ts';
 
 const ROOT = import.meta.dirname;
 /** A simulated chain on this computer, for tests only. `build:site` refuses to publish a build that has it. */
 const localRpcUrl = process.env['BMW_LOCAL_RPC'] ?? null;
-const servers = allowedServers(localRpcUrl ? [31337, ...WEB_CHAINS] : WEB_CHAINS, localRpcUrl);
 
 /** `backend.ts` and `version.ts` have a second copy for the web version. */
 const webFiles = (): Plugin => ({
@@ -28,7 +27,7 @@ const webFiles = (): Plugin => ({
 const policy = (): Plugin => ({
   name: 'web-version-policy',
   transformIndexHtml: () => [
-    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: contentPolicy(servers) }, injectTo: 'head-prepend' },
+    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: contentPolicy([]) }, injectTo: 'head-prepend' },
   ],
 });
 
@@ -41,7 +40,12 @@ export default defineConfig({
   define: { __LOCAL_RPC_URL__: JSON.stringify(localRpcUrl) },
   resolve: { alias },
   plugins: [webFiles(), react(), tailwindcss(), policy()],
-  worker: { format: 'es', plugins: () => [webFiles()] },
+  worker: {
+    format: 'es',
+    plugins: () => [webFiles()],
+    // Each worker gets its own policy from the server, so the two are in different folders.
+    rolldownOptions: { output: { entryFileNames: ({ name }) => `assets/${name === 'worker-open' ? 'open/' : ''}[name]-[hash].js` } },
+  },
   build: {
     outDir: process.env['BMW_WEB_OUT'] ?? '../dist/site/app',
     emptyOutDir: true,

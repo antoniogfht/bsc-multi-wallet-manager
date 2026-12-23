@@ -5,7 +5,7 @@ import type { ItemStatus, Job, JobItem, JobStatus, StepState, TxPurpose } from '
 import { api } from '../lib/api.ts';
 import { bnb, exactUnits, shortUnits, when } from '../lib/format.ts';
 import { useAction, useReadyState } from '../lib/hooks.ts';
-import { say, tr } from '../lib/i18n.ts';
+import { coin, say, tr } from '../lib/i18n.ts';
 import type { UiText } from '../lib/i18n.ts';
 import { AddressText, Button, Dialog, Notice, Panel, ProgressBar, Status, TableFrame, usePages } from './ui.tsx';
 
@@ -120,7 +120,7 @@ export function JobView({ job }: { job: Job }) {
   const retryable = items.filter((i) => ['failed', 'cancelled'].includes(i.status));
   const resumable = !running && items.some((i) => ['queued', 'processing', 'pending'].includes(i.status)) && job.status !== 'cancelled';
   const decimals = job.token?.decimals ?? 18;
-  const symbol = job.token?.symbol ?? 'BNB';
+  const symbol = job.token?.symbol ?? coin;
   const moved = items.reduce((s, i) => s + BigInt((isSweep ? i.sweptBnb : i.receivedAmount) ?? '0'), 0n);
   const stopped = running || isSweep ? [] : retryable;
   const unswept = stopped.filter((i) => i.transferState === 'success').length;
@@ -165,14 +165,14 @@ export function JobView({ job }: { job: Job }) {
           <Fact label={tr('Failed')}>{t.failed}</Fact>
           <Fact label={tr('In progress')}>{t.pending + t.inProgress}</Fact>
           <Fact label={tr('Skipped / cancelled')}>{t.skipped + t.cancelled}</Fact>
-          <Fact label={isSweep ? tr('BNB swept') : isNative ? tr('BNB received') : tr('Tokens received')}>
+          <Fact label={isSweep ? tr('{coin} swept') : isNative ? tr('{coin} received') : tr('Tokens received')}>
             <span title={exactUnits(moved, decimals)}>{shortUnits(moved, decimals)}</span> {symbol}
           </Fact>
-          <Fact label={tr('Total gas fees')}>{bnb(job.actualGasFee, 8)} BNB</Fact>
+          <Fact label={tr('Total gas fees')}>{bnb(job.actualGasFee, 8)} {coin}</Fact>
           <Fact label={tr('Started')}>{when(job.startedAt)}</Fact>
         </dl>
         <div className="mt-4 flex flex-wrap items-center gap-x-2 border-t border-line pt-3 text-dim">
-          <span>{isSweep ? tr('Sweep BNB to Master Gas Wallet') : tr('{0} sent to', symbol)}</span>
+          <span>{isSweep ? tr('Sweep {coin} to Master Gas Wallet') : tr('{0} sent to', symbol)}</span>
           <AddressText value={job.destination} full />
         </div>
       </Panel>
@@ -185,7 +185,7 @@ export function JobView({ job }: { job: Job }) {
       )}
       {unswept > 0 && (
         <Notice tone="info">
-          {tr('{0} {0|wallet has|wallets have} finished the token transfer and only the BNB sweep is left. Continuing will not transfer the token again.', unswept)}
+          {tr('{0} {0|wallet has|wallets have} finished the token transfer and only the {coin} sweep is left. Continuing will not transfer the token again.', unswept)}
         </Notice>
       )}
       {stranded > 0 && (
@@ -197,7 +197,7 @@ export function JobView({ job }: { job: Job }) {
             </a>
           }
         >
-          {tr('{0} {0|wallet|wallets} received BNB but did not finish the token transfer. Retry, or sweep the BNB back to the Master Gas Wallet.', stranded)}
+          {tr('{0} {0|wallet|wallets} received {coin} but did not finish the token transfer. Retry, or sweep the {coin} back to the Master Gas Wallet.', stranded)}
         </Notice>
       )}
 
@@ -209,8 +209,8 @@ export function JobView({ job }: { job: Job }) {
                 <th>{tr('Wallet')}</th>
                 <th className="right">{tr('Amount')}</th>
                 {!isSweep && !isNative && <th>Gas Funding</th>}
-                {!isSweep && <th>{isNative ? 'BNB Transfer' : 'Token Transfer'}</th>}
-                {!isNative && <th>BNB Sweep</th>}
+                {!isSweep && <th>{isNative ? '{coin} Transfer' : 'Token Transfer'}</th>}
+                {!isNative && <th>{coin} Sweep</th>}
                 <th>{tr('Status')}</th>
                 <th />
               </tr>
@@ -252,7 +252,7 @@ export function JobView({ job }: { job: Job }) {
                   <td className="right">
                     {!running && ['failed', 'cancelled'].includes(i.status) && (
                       <Button icon={RotateCcw} busy={busy} onClick={() => void run(() => api.retry(job.id, [i.id], false), tr('Retrying'))}>
-                        {i.transferState === 'success' ? tr('Sweep BNB') : 'Retry'}
+                        {i.transferState === 'success' ? tr('Sweep {coin}') : 'Retry'}
                       </Button>
                     )}
                     {!running && i.status === 'review' && <Button onClick={() => setReview([i.id])}>{tr('I have checked')}</Button>}
@@ -280,7 +280,7 @@ export function JobView({ job }: { job: Job }) {
                   void run(() => api.retry(job.id, ids, true), tr('Sending again'));
                 }}
               >
-                {isNative ? tr('BNB was not transferred, send again') : tr('Token was not transferred, send again')}
+                {isNative ? tr('{coin} was not transferred, send again') : tr('Token was not transferred, send again')}
               </Button>
             </>
           }
@@ -288,7 +288,7 @@ export function JobView({ job }: { job: Job }) {
           <div className="space-y-3">
             <p>{tr('The app could not tell whether the earlier transfer succeeded.')}</p>
             <Notice tone="warn">
-              {tr('Open the source and destination wallets on BscScan and look. If the {0} already arrived and you send again, the {0} may be transferred twice.', isNative ? 'BNB' : 'token')}
+              {tr('Open the source and destination wallets on a block explorer and look. If the {0} already arrived and you send again, the {0} may be transferred twice.', isNative ? coin : 'token')}
             </Notice>
           </div>
         </Dialog>

@@ -2,11 +2,12 @@ import { ArrowLeftRight, History, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { PortfolioToken } from '../../../shared/types.ts';
 import { JobsTable } from '../components/JobsTable.tsx';
+import { NetworkPanel } from '../components/NetworkPanel.tsx';
 import { AddressText, Button, cx, Empty, Notice, PageHeader, Panel } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import { ago, bnb, shortUnits, usd } from '../lib/format.ts';
 import { navigate, useAction, useJobs, usePortfolio, useReadyState } from '../lib/hooks.ts';
-import { say, tr } from '../lib/i18n.ts';
+import { coin, say, tr } from '../lib/i18n.ts';
 import type { UiText } from '../lib/i18n.ts';
 
 function Stat({ label, value, note, href, alert }: { label: string; value: string; note?: ReactNode; href: string; alert?: boolean }) {
@@ -23,9 +24,9 @@ function Setup() {
   const { dashboard, secrets, master, vault, network } = useReadyState();
   const steps: [done: boolean, title: UiText, note: UiText, href: string][] = [
     [dashboard.walletCount > 0, 'Import source wallets', 'Paste a list of private keys or choose a TXT or CSV file.', '#/wallets'],
-    [master !== null, 'Choose a Master Gas Wallet to fund gas', 'This wallet sends BNB to the source wallets and gets the leftover BNB back.', '#/gas'],
+    [master !== null, 'Choose a Master Gas Wallet to fund gas', 'This wallet sends {coin} to the source wallets and gets the leftover {coin} back.', '#/gas'],
     [vault.encrypted, 'Create an encrypted vault (optional)', 'Without it, private keys are gone when the app closes.', '#/settings'],
-    ...(network.chainId === 56
+    ...(network.indexers.length > 0
       ? ([
           [
             Object.values(secrets.indexers).some((i) => i.configured),
@@ -114,6 +115,8 @@ export function DashboardPage() {
         </Button>
       </PageHeader>
 
+      <NetworkPanel />
+
       <div className="mb-5 space-y-3 empty:hidden">
         {networkStatus.checkedAt !== null && !networkStatus.connected && (
           <Notice tone="bad" title={tr('Could not connect to any RPC')} actions={<a href="#/settings" className="underline">{tr('Open Settings')}</a>}>
@@ -135,7 +138,7 @@ export function DashboardPage() {
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
         <Stat label={tr('Total wallets')} value={String(d.walletCount)} note={tr('{0} {0|key|keys} in memory', state.vault.keysInMemory)} href="#/wallets" />
-        <Stat label={tr('Total BNB')} value={bnb(d.totalBnb, 5)} note={network.isTest ? tr('Test BNB') : usd(d.bnbUsdMicros)} href="#/wallets" />
+        <Stat label={tr('Total {coin}')} value={bnb(d.totalBnb, 5)} note={network.isTest ? tr('Test {coin}') : usd(d.bnbUsdMicros)} href="#/wallets" />
         <Stat
           label={tr('Total token value')}
           value={usd(d.tokenUsdMicros)}
@@ -162,7 +165,7 @@ export function DashboardPage() {
       {state.master && (
         <p className="mt-5 flex flex-wrap items-center gap-x-2 text-dim">
           {tr('Master Gas Wallet')}{' '}<AddressText value={state.master.address} />
-          <span className="num">{state.master.bnb === null ? tr('balance not read yet') : `${bnb(state.master.bnb)} BNB`}</span>
+          <span className="num">{state.master.bnb === null ? tr('balance not read yet') : `${bnb(state.master.bnb)} ${coin}`}</span>
         </p>
       )}
     </>

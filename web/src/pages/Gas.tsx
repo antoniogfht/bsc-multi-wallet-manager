@@ -8,10 +8,10 @@ import { WalletPicker } from '../components/WalletPicker.tsx';
 import { api } from '../lib/api.ts';
 import { ago, bnb, gwei } from '../lib/format.ts';
 import { useAction, useReadyState, useWallets } from '../lib/hooks.ts';
-import { tr } from '../lib/i18n.ts';
+import { coin, tr } from '../lib/i18n.ts';
 import { useSection } from '../lib/settings.ts';
 
-/** Typical gas of one BEP-20 transfer, for illustration only. The preview always estimates per wallet. */
+/** Typical gas of one token transfer, for illustration only. The preview always estimates per wallet. */
 const TYPICAL_TRANSFER_GAS = 65_000n;
 
 function MasterDialog({ onClose }: { onClose: () => void }) {
@@ -72,7 +72,7 @@ function MasterDialog({ onClose }: { onClose: () => void }) {
             )}
           </Field>
         )}
-        <Notice tone="info">{tr('Use a separate wallet with just enough BNB for gas. Do not use a wallet that holds large assets.')}</Notice>
+        <Notice tone="info">{tr('Use a separate wallet with just enough {coin} for gas. Do not use a wallet that holds large assets.')}</Notice>
       </div>
     </Dialog>
   );
@@ -107,7 +107,7 @@ function MasterPanel() {
           <AddressText value={master.address} full />
           <div className="flex flex-wrap items-end gap-x-10 gap-y-3">
             <div>
-              <p className="text-dim">{tr('BNB balance')}</p>
+              <p className="text-dim">{tr('{coin} balance')}</p>
               <p className="num text-2xl font-semibold">{master.bnb === null ? '—' : bnb(master.bnb)}</p>
               <p className="text-[13px] text-faint">{ago(master.updatedAt)}</p>
             </div>
@@ -117,19 +117,19 @@ function MasterPanel() {
               <p className="text-[13px] text-faint">gwei</p>
             </div>
             <div>
-              <p className="text-dim">{tr('Fee for one BEP-20 transfer')}</p>
+              <p className="text-dim">{tr('Fee for one token transfer')}</p>
               <p className="num text-2xl font-semibold">
                 {networkStatus.gasPrice ? bnb(TYPICAL_TRANSFER_GAS * BigInt(networkStatus.gasPrice), 8) : '—'}
               </p>
-              <p className="text-[13px] text-faint">{tr('BNB, based on 65,000 gas. The preview shows the real figure.')}</p>
+              <p className="text-[13px] text-faint">{tr('{coin}, based on 65,000 gas. The preview shows the real figure.')}</p>
             </div>
           </div>
           {!master.hasKey && <Notice tone="warn">{tr('The key of the Master Gas Wallet is not in memory. Click Change wallet to enter it again.')}</Notice>}
-          {low && <Notice tone="warn">{tr('The balance of the Master Gas Wallet is not above the reserve, so it cannot fund gas yet. Add more BNB.')}</Notice>}
+          {low && <Notice tone="warn">{tr('The balance of the Master Gas Wallet is not above the reserve, so it cannot fund gas yet. Add more {coin}.')}</Notice>}
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-xl text-dim">{tr('The Master Gas Wallet funds BNB to source wallets that are short of gas and gets the leftover BNB back after the token transfer.')}</p>
+          <p className="max-w-xl text-dim">{tr('The Master Gas Wallet funds {coin} to source wallets that are short of gas and gets the leftover {coin} back after the token transfer.')}</p>
           <Button tone="primary" icon={Fuel} onClick={() => setEditing(true)}>
             {tr('Set Master Gas Wallet')}
           </Button>
@@ -153,20 +153,20 @@ function ConfigPanel() {
     >
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
         <div className="space-y-4">
-          <Toggle checked={draft.autoFund} onChange={(autoFund) => patch({ autoFund })} label={tr('Fund BNB automatically for wallets short of gas')} hint={tr('The default when you create a new batch.')} />
-          <Toggle checked={draft.autoSweep} onChange={(autoSweep) => patch({ autoSweep })} label={tr('Sweep leftover BNB back to the Master Gas Wallet automatically')} />
+          <Toggle checked={draft.autoFund} onChange={(autoFund) => patch({ autoFund })} label={tr('Fund {coin} automatically for wallets short of gas')} hint={tr('The default when you create a new batch.')} />
+          <Toggle checked={draft.autoSweep} onChange={(autoSweep) => patch({ autoSweep })} label={tr('Sweep leftover {coin} back to the Master Gas Wallet automatically')} />
           <Toggle
             checked={draft.sweepOnFailure}
             onChange={(sweepOnFailure) => patch({ sweepOnFailure })}
             label={tr('Sweep even when the token transfer fails')}
             hint={tr('When on, retrying a failed wallet needs gas funding again.')}
           />
-          <Field label={tr('Minimum BNB kept in Master Gas Wallet')} hint={tr('Gas funding never takes the Master Gas Wallet below this level.')}>
+          <Field label={tr('Minimum {coin} kept in Master Gas Wallet')} hint={tr('Gas funding never takes the Master Gas Wallet below this level.')}>
             {(id) => <TextInput id={id} inputMode="decimal" value={draft.masterReserveBnb} onChange={(e) => patch({ masterReserveBnb: e.target.value })} />}
           </Field>
         </div>
         <div className="grid content-start gap-4 sm:grid-cols-2">
-          <NumberField label={tr('BNB buffer')} unit="%" value={draft.safetyBufferPct} onChange={(safetyBufferPct) => patch({ safetyBufferPct })} min={0} max={300} hint={tr('Added to the BNB needed')} />
+          <NumberField label={tr('{coin} buffer')} unit="%" value={draft.safetyBufferPct} onChange={(safetyBufferPct) => patch({ safetyBufferPct })} min={0} max={300} hint={tr('Added to the {coin} needed')} />
           <NumberField label={tr('Gas limit buffer')} unit="%" value={draft.limitBufferPct} onChange={(limitBufferPct) => patch({ limitBufferPct })} min={0} max={200} hint={tr('Added to the estimated gas')} />
           <NumberField label={tr('Gas price vs. network')} unit="%" value={draft.priceMultiplierPct} onChange={(priceMultiplierPct) => patch({ priceMultiplierPct })} min={100} max={500} hint={tr('100 means unchanged')} />
           <span className="max-sm:hidden" />
@@ -197,7 +197,7 @@ function SweepPanel({ onPreview }: { onPreview: (job: Job) => void }) {
   if (!wallets) return <Loading />;
   return (
     <Panel
-      title={tr('Sweep BNB from source wallets')}
+      title={tr('Sweep {coin} from source wallets')}
       flush
       actions={
         <Button
@@ -214,7 +214,7 @@ function SweepPanel({ onPreview }: { onPreview: (job: Job) => void }) {
         </Button>
       }
     >
-      <WalletPicker rows={rows} selected={selected} onChange={setSelected} symbol="BNB" decimals={18} />
+      <WalletPicker rows={rows} selected={selected} onChange={setSelected} symbol={coin} decimals={18} />
     </Panel>
   );
 }
@@ -226,7 +226,7 @@ export function GasPage() {
   if (preview) {
     return (
       <>
-        <PageHeader title={tr('BNB sweep preview')} />
+        <PageHeader title={tr('{coin} sweep preview')} />
         <JobPreview job={preview} onBack={() => setPreview(null)} />
       </>
     );

@@ -94,10 +94,10 @@ const call = async <T>(method: string, path: string, body?: unknown): Promise<T>
   if (!res.ok) throw new Error(`${path}: ${await res.text()}`);
   return (await res.json()) as T;
 };
+await call('POST', '/api/networks/select', { chainId: 31337 });
 const { settings } = await call<AppState>('GET', '/api/state');
 await call('PUT', '/api/settings', {
   ...settings,
-  activeChainId: 31337,
   batch: { ...settings.batch, confirmations: 1 },
 });
 for (const address of [usd, cake, fee, late, spam]) await call('POST', '/api/tokens', { address });

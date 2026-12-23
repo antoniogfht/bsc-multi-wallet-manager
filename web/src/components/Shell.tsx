@@ -126,7 +126,7 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
         <div className="flex items-center gap-2.5 px-4 py-4">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-7" />
           <span className="leading-tight font-semibold max-lg:hidden">
-            BSC Multi-Wallet
+            EVM Multi-Wallet
             <br />
             Manager
           </span>
@@ -158,10 +158,14 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
       <div className="min-w-0 flex-1">
         <div className="sticky top-0 z-10 flex min-h-[57px] flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-line bg-canvas px-6 py-2.5">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <span className={cx('rounded px-2 py-0.5 font-semibold', network.isTest ? 'bg-info/15 text-info' : 'bg-accent/15 text-accent')}>
+            <a
+              href="#/dashboard"
+              title={tr('Change the network on the Dashboard')}
+              className={cx('rounded px-2 py-0.5 font-semibold hover:underline', network.isTest ? 'bg-info/15 text-info' : 'bg-accent/15 text-accent')}
+            >
               {network.isTest ? tr('TEST: ') : ''}
               {say(network.name)}
-            </span>
+            </a>
             {offline ? (
               <Status tone="bad">{tr('App connection lost')}</Status>
             ) : net.checkedAt === null ? (
@@ -181,7 +185,7 @@ export function Shell({ children, offline }: { children: ReactNode; offline: boo
           <p className="border-b border-line px-6 py-2 text-[13px] text-dim">
             {state.activeJobId
               ? tr('Keep this tab open until the batch is done. If it closes, open the page again, load the keys and click Resume.')
-              : tr('Web version on BSC Mainnet: transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at bsc-wallet-manager.pages.dev.')}
+              : tr('Transactions use real assets and cannot be reversed. Try one wallet with a small amount first. Enter private keys only at evm-wallet-manager.pages.dev.')}
           </p>
         )}
         {scan.running && (

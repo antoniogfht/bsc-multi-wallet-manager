@@ -108,10 +108,10 @@ describe('real process', () => {
     for (const w of wallets) await chain.mint(token, w.address, 100n * BNB);
 
     await app.start();
+    await app.call('POST', '/api/networks/select', { chainId: 31337 });
     const { settings } = await app.call<AppState>('GET', '/api/state');
     await app.call('PUT', '/api/settings', {
       ...settings,
-      activeChainId: 31337,
       gas: { ...settings.gas, priceMultiplierPct: 100 },
       batch: { ...settings.batch, confirmations: 1 },
     });

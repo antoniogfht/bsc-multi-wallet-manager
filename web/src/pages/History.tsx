@@ -39,9 +39,9 @@ export function HistoryPage() {
               <TextInput className="max-w-80" placeholder={tr('Search address, hash or token')} aria-label={tr('Search transactions')} value={search} onChange={(e) => setSearch(e.target.value)} />
               <select className="field max-w-44" aria-label={tr('Transaction type')} value={purpose} onChange={(e) => setPurpose(e.target.value)}>
                 <option value="">{tr('All types')}</option>
-                <option value="transfer">{tr('Transfer token, BNB')}</option>
+                <option value="transfer">{tr('Transfer token, {coin}')}</option>
                 <option value="fund">{tr('Fund gas')}</option>
-                <option value="sweep">{tr('Sweep BNB')}</option>
+                <option value="sweep">{tr('Sweep {coin}')}</option>
               </select>
               <select className="field max-w-44" aria-label={tr('Status')} value={status} onChange={(e) => setStatus(e.target.value)}>
                 <option value="">{tr('All statuses')}</option>

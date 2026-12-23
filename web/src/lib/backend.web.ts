@@ -7,8 +7,11 @@ import type { WorkerMessage, WorkerRequest } from '../../../browser/protocol.ts'
 import type { ApiErrorBody } from '../../../shared/types.ts';
 import { ApiError } from './errors.ts';
 import { tr } from './i18n.ts';
+import { ownNetworksAllowed } from './ownNetworks.ts';
 
-const worker = new Worker(new URL('../../../browser/worker.ts', import.meta.url), { type: 'module' });
+const worker = ownNetworksAllowed()
+  ? new Worker(new URL('../../../browser/worker-open.ts', import.meta.url), { type: 'module' })
+  : new Worker(new URL('../../../browser/worker.ts', import.meta.url), { type: 'module' });
 
 let started!: () => void;
 let refused!: (err: ApiError) => void;

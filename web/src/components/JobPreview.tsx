@@ -4,7 +4,7 @@ import type { Job } from '../../../shared/types.ts';
 import { api } from '../lib/api.ts';
 import { bnb, exactUnits, gwei, shortUnits } from '../lib/format.ts';
 import { navigate, useAction, useReadyState } from '../lib/hooks.ts';
-import { rich, say, tr } from '../lib/i18n.ts';
+import { coin, rich, say, tr } from '../lib/i18n.ts';
 import { AddressText, Button, cx, Dialog, Field, Notice, Panel, Status, TableFrame, TextInput, usePages } from './ui.tsx';
 
 function Row({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: 'bad' }) {
@@ -16,7 +16,7 @@ function Row({ label, value, strong, tone }: { label: string; value: string; str
   );
 }
 
-/** Preview and confirmation step, shared by transfers and BNB sweeps. */
+/** Preview and confirmation step, shared by transfers and sweeps. */
 export function JobPreview({ job, onBack }: { job: Job; onBack: () => void }) {
   const { network } = useReadyState();
   const { busy, run } = useAction();
@@ -30,11 +30,11 @@ export function JobPreview({ job, onBack }: { job: Job; onBack: () => void }) {
     window.scrollTo(0, 0);
   }, []);
   const isSweep = job.kind === 'sweep';
-  /** Transfer of BNB itself: the sender pays the fee, so there is no funding and no Master Gas Wallet section. */
+  /** Transfer of the network's own coin: the sender pays the fee, so there is no funding and no Master Gas Wallet section. */
   const isNative = job.kind === 'transfer' && job.token === null;
   const showFunding = !isSweep && !isNative;
   const decimals = job.token?.decimals ?? 18;
-  const symbol = job.token?.symbol ?? 'BNB';
+  const symbol = job.token?.symbol ?? coin;
   const f = job.funding;
   const { eligible, ineligible } = job.totals;
   const suffix = job.destination.slice(-6);
@@ -48,7 +48,7 @@ export function JobPreview({ job, onBack }: { job: Job; onBack: () => void }) {
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-2">
-        <Panel title={isSweep ? tr('Sweep BNB') : tr('Transfer {0}', symbol)}>
+        <Panel title={isSweep ? tr('Sweep {coin}') : tr('Transfer {0}', symbol)}>
           <dl>
             <Row label={tr('Total amount')} value={`${shortUnits(job.totalAmount, decimals)} ${symbol}`} strong />
             <Row label={tr('Eligible wallets')} value={String(eligible)} />
@@ -56,7 +56,7 @@ export function JobPreview({ job, onBack }: { job: Job; onBack: () => void }) {
             {f && <Row label={tr('Gas price')} value={`${gwei(f.gasPrice)} gwei`} />}
           </dl>
           <div className="mt-2 border-t border-line pt-3">
-            <p className="text-dim">{isSweep ? tr('Master Gas Wallet receives the BNB') : tr('Destination wallet')}</p>
+            <p className="text-dim">{isSweep ? tr('Master Gas Wallet receives the {coin}') : tr('Destination wallet')}</p>
             <AddressText value={job.destination} full />
             {job.token && (
               <>
@@ -69,30 +69,30 @@ export function JobPreview({ job, onBack }: { job: Job; onBack: () => void }) {
         {f && (
           <Panel title={isNative ? tr('Gas fees') : tr('Gas and Master Gas Wallet')}>
             <dl>
-              {showFunding && <Row label={tr('Total BNB to fund')} value={`${bnb(f.totalFunding, 8)} BNB`} strong />}
-              <Row label={tr('Total estimated gas')} value={`${bnb(f.totalEstimatedGas, 8)} BNB`} />
+              {showFunding && <Row label={tr('Total {coin} to fund')} value={`${bnb(f.totalFunding, 8)} ${coin}`} strong />}
+              <Row label={tr('Total estimated gas')} value={`${bnb(f.totalEstimatedGas, 8)} ${coin}`} />
               {f.masterBalance !== null && (
                 <>
-                  <Row label={tr('Current BNB in Master Gas Wallet')} value={`${bnb(f.masterBalance, 8)} BNB`} />
+                  <Row label={tr('Current {coin} in Master Gas Wallet')} value={`${bnb(f.masterBalance, 8)} ${coin}`} />
                   {!isSweep && f.masterAfterFunding !== null && (
-                    <Row label={tr('Master Gas Wallet after funding')} value={`${bnb(f.masterAfterFunding, 8)} BNB`} />
+                    <Row label={tr('Master Gas Wallet after funding')} value={`${bnb(f.masterAfterFunding, 8)} ${coin}`} />
                   )}
                   {job.autoSweep && f.masterAfterSweep !== null && (
-                    <Row label={tr('Master Gas Wallet after the sweep')} value={`${bnb(f.masterAfterSweep, 8)} BNB`} />
+                    <Row label={tr('Master Gas Wallet after the sweep')} value={`${bnb(f.masterAfterSweep, 8)} ${coin}`} />
                   )}
-                  {!isSweep && <Row label={tr('Master Gas Wallet reserve')} value={`${bnb(f.masterReserve, 8)} BNB`} />}
+                  {!isSweep && <Row label={tr('Master Gas Wallet reserve')} value={`${bnb(f.masterReserve, 8)} ${coin}`} />}
                 </>
               )}
             </dl>
             {isNative && (
               <p className="mt-2 border-t border-line pt-3 text-[13px] text-faint">
-                {tr('Fees are paid from the BNB of each source wallet. The Master Gas Wallet is not used.')}
+                {tr('Fees are paid from the {coin} of each source wallet. The Master Gas Wallet is not used.')}
                 {job.mode === 'fixed' ? '' : ` ${tr('The amount above is what the destination receives, after fees.')}`}
               </p>
             )}
             {job.autoSweep && !isSweep && (
               <p className="mt-2 border-t border-line pt-3 text-[13px] text-faint">
-                {tr('After the token transfer, all BNB left in the source wallets goes to the Master Gas Wallet, including BNB they held before.')}
+                {tr('After the token transfer, all {coin} left in the source wallets goes to the Master Gas Wallet, including {coin} they held before.')}
               </p>
             )}
           </Panel>
@@ -100,8 +100,8 @@ export function JobPreview({ job, onBack }: { job: Job; onBack: () => void }) {
       </div>
 
       {f && f.walletsShortOfMaster > 0 && (
-        <Notice tone="warn" title={tr('The Master Gas Wallet does not have enough BNB to fund {0} {0|wallet|wallets}', f.walletsShortOfMaster)}>
-          {tr('You can run the {0} eligible {0|wallet|wallets}, go back and select fewer, add BNB to the Master Gas Wallet, or cancel.', eligible)}
+        <Notice tone="warn" title={tr('The Master Gas Wallet does not have enough {coin} to fund {0} {0|wallet|wallets}', f.walletsShortOfMaster)}>
+          {tr('You can run the {0} eligible {0|wallet|wallets}, go back and select fewer, add {coin} to the Master Gas Wallet, or cancel.', eligible)}
         </Notice>
       )}
       {job.warnings.map((w) => (
@@ -128,9 +128,9 @@ export function JobPreview({ job, onBack }: { job: Job; onBack: () => void }) {
               <tr>
                 <th>{tr('Source wallets')}</th>
                 <th className="right">{tr('{0} amount', symbol)}</th>
-                <th className="right">{tr('Current BNB')}</th>
-                {showFunding && <th className="right">{tr('BNB needed')}</th>}
-                {showFunding && <th className="right">{tr('BNB to fund')}</th>}
+                <th className="right">{tr('Current {coin}')}</th>
+                {showFunding && <th className="right">{tr('{coin} needed')}</th>}
+                {showFunding && <th className="right">{tr('{coin} to fund')}</th>}
                 <th className="right">{tr('Estimated fee')}</th>
                 <th>{tr('Check result')}</th>
               </tr>
@@ -194,7 +194,7 @@ export function JobPreview({ job, onBack }: { job: Job; onBack: () => void }) {
                   })
                 }
               >
-                {isSweep ? tr('Sweep BNB') : tr('Transfer {0}', symbol)}
+                {isSweep ? tr('Sweep {coin}') : tr('Transfer {0}', symbol)}
               </Button>
             </>
           }

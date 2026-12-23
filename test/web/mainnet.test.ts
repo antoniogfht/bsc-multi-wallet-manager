@@ -1,8 +1,9 @@
-/** What is different in the web version on BSC Mainnet. Chain ID 56 runs on this computer, the real network is not used. */
+/** What is different in the web version. Chain ID 56 runs on this computer, the real network is not used. */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allowedServers, WEB_CHAINS } from '../../browser/networks.ts';
-import { DEFAULT_SETTINGS } from '../../server/core/settings.ts';
+import { allowedServers, ANY_SERVER, contentPolicy, isAllowed, WEB_CHAINS } from '../../browser/networks.ts';
+import { buildNetworks } from '../../server/core/networks.ts';
+import { DEFAULT_SETTINGS, SettingsStore } from '../../server/core/settings.ts';
 import { Services } from '../../server/services.ts';
 import type { ServiceOptions } from '../../server/services.ts';
 import type { ChainId } from '../../shared/types.ts';
@@ -26,10 +27,35 @@ function start(options: ServiceOptions): Services {
   });
 }
 
-describe('web version on BSC Mainnet', () => {
-  it('offers BSC Mainnet only and may not contact a Testnet server', () => {
-    expect(WEB_CHAINS).toEqual([56]);
-    expect(allowedServers(WEB_CHAINS, null).join(' ')).not.toMatch(/testnet|127\.0\.0\.1|localhost/);
+describe('networks of the web version', () => {
+  const servers = allowedServers(WEB_CHAINS, null);
+
+  it('offers networks with real assets only and may not contact a test network', () => {
+    const networks = buildNetworks(null);
+    expect(WEB_CHAINS[0]).toBe(56);
+    expect(WEB_CHAINS.length).toBeGreaterThan(10);
+    expect(WEB_CHAINS.filter((id) => networks.get(id)?.isTest !== false)).toEqual([]);
+    expect(servers.join(' ')).not.toMatch(/testnet|sepolia|127\.0\.0\.1|localhost/);
+  });
+
+  it('may contact every RPC and data source of its networks, and nothing else', () => {
+    const networks = buildNetworks(null);
+    const needed = WEB_CHAINS.flatMap((id) => {
+      const n = networks.get(id);
+      return n ? [...n.defaultRpcs, ...(n.sources.list ? [n.sources.list.url] : [])] : [];
+    });
+    expect(needed.filter((u) => !isAllowed(servers, u))).toEqual([]);
+    for (const u of ['https://evil.example', 'http://eth.drpc.org', 'https://drpc.org.evil.example', 'https://evildrpc.org']) {
+      expect(isAllowed(servers, u), u).toBe(false);
+    }
+  });
+
+  it('sends policies that fit into a header of Cloudflare Pages', () => {
+    expect(contentPolicy(servers).length).toBeLessThan(1800);
+    expect(contentPolicy([])).toContain("connect-src 'self';");
+    // Any https address, but nothing unencrypted and no scripts from elsewhere.
+    expect(contentPolicy(ANY_SERVER)).toContain("connect-src 'self' https:;");
+    expect(contentPolicy(ANY_SERVER)).toContain("script-src 'self' 'wasm-unsafe-eval';");
   });
 
   it('finds tokens without Binance Web3 and asks only servers the policy allows', async () => {
@@ -51,7 +77,7 @@ describe('web version on BSC Mainnet', () => {
     await s.portfolio.scan(56, { discover: true });
     expect(s.portfolio.scanState).toMatchObject({ error: null, warnings: [] });
     expect(s.portfolio.portfolio(56).tokens.find((t) => t.address === token)).toMatchObject({ total: (3n * BNB).toString() });
-    expect([...asked].filter((o) => !allowedServers(WEB_CHAINS, null).includes(o))).toEqual([]);
+    expect([...asked].filter((o) => !isAllowed(servers, o))).toEqual([]);
     expect([...asked]).toContain('https://api.binplorer.com');
     await s.close();
   });
@@ -76,7 +102,7 @@ describe('web version on BSC Mainnet', () => {
     await s.engine.reconcile();
     // The old batch cannot be resumed here, so only the Mainnet batch is announced.
     expect(s.state()).toMatchObject({ interruptedJobIds: [mainnet], network: { chainId: 56 } });
-    expect(new (s.settings.constructor as new (db: unknown, chains: Set<ChainId>) => typeof s.settings)(s.db, new Set(WEB_CHAINS)).get().activeChainId).toBe(56);
+    expect(new SettingsStore(s.db, s.networks).activeChainId).toBe(56);
     await s.close();
   });
 });

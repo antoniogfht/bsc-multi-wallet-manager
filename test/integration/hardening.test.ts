@@ -12,6 +12,7 @@ import type { Address } from '../../shared/types.ts';
 import { newWallet, Rig, testConfig, until } from '../helpers/rig.ts';
 import type { TestWallet } from '../helpers/rig.ts';
 import { BNB, FaultyRpc, TestChain } from '../helpers/testchain.ts';
+import type { Interceptor } from '../helpers/testchain.ts';
 
 const USDT = 10n ** 18n;
 const HOST = 'localhost:3000';
@@ -166,8 +167,12 @@ describe('transactions', () => {
     expect(rig.job(plan.id).status).toBe('interrupted');
   });
 
+  /** Only calls of the contract cost this much, a plain transfer of coins does not. */
+  const greedyToken: Interceptor = ({ method, params }) =>
+    method === 'eth_estimateGas' && (params[0] as { data?: string }).data ? { result: '0x2faf080' } : 'pass';
+
   it('a token that asks for an absurd amount of gas is refused in the preview', async () => {
-    proxy.intercept = (c) => (c.method === 'eth_estimateGas' ? { result: '0x2faf080' } : 'pass');
+    proxy.intercept = greedyToken;
     const plan = await rig.plan(usdt, [w], dest.address);
     expect(plan.items[0]?.status).toBe('ineligible');
     expect(plan.totals.eligible).toBe(0);
@@ -176,7 +181,7 @@ describe('transactions', () => {
   it('a token that raises its gas use after the preview cannot drain the Master Gas Wallet', async () => {
     const plan = await rig.plan(usdt, [w], dest.address);
     expect(plan.totals.eligible).toBe(1);
-    proxy.intercept = (c) => (c.method === 'eth_estimateGas' ? { result: '0x2faf080' } : 'pass');
+    proxy.intercept = greedyToken;
     const job = await rig.execute(plan.id);
     expect(job.items[0]?.status).toBe('failed');
     expect(await chain.txCount(rig.master.address)).toBe(0);

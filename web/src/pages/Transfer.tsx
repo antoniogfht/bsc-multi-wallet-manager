@@ -8,16 +8,16 @@ import type { PickRow } from '../components/WalletPicker.tsx';
 import { api } from '../lib/api.ts';
 import { bnb, shortUnits } from '../lib/format.ts';
 import { useAction, usePortfolio, useReadyState, useRoute, useWallets } from '../lib/hooks.ts';
-import { say, tokenName, tr } from '../lib/i18n.ts';
+import { coin, say, tokenName, tr } from '../lib/i18n.ts';
 import type { UiText } from '../lib/i18n.ts';
 
 const MODES: [TransferMode, UiText, UiText, UiText][] = [
-  ['max', 'Full balance', 'Transfers all of the token in each wallet.', 'Transfers all BNB in each wallet, minus the gas fee. Source wallets end at 0.'],
-  ['fixed', 'Fixed amount', 'Every wallet transfers the same amount.', 'Every wallet transfers the same amount of BNB, with the gas fee on top.'],
-  ['threshold', 'Only wallets above a minimum', 'Transfers all of the token from wallets whose balance is above the minimum you set.', 'Transfers all BNB from wallets whose balance is above the minimum you set.'],
+  ['max', 'Full balance', 'Transfers all of the token in each wallet.', 'Transfers all {coin} in each wallet, minus the gas fee. Source wallets end at 0.'],
+  ['fixed', 'Fixed amount', 'Every wallet transfers the same amount.', 'Every wallet transfers the same amount of {coin}, with the gas fee on top.'],
+  ['threshold', 'Only wallets above a minimum', 'Transfers all of the token from wallets whose balance is above the minimum you set.', 'Transfers all {coin} from wallets whose balance is above the minimum you set.'],
 ];
 
-/** Value of the select box when BNB itself is transferred instead of a BEP-20 token. */
+/** Value of the select box when the network's own coin is transferred instead of a token. */
 const NATIVE = 'native';
 
 function TokenLine({ token }: { token: PortfolioToken }) {
@@ -53,7 +53,7 @@ export function TransferPage() {
     .sort((a, b) => Number(a.suspicious) - Number(b.suspicious));
   const token = tokens.find((t) => t.address === tokenAddress);
   const isNative = tokenAddress === NATIVE;
-  const symbol = isNative ? 'BNB' : token?.symbol;
+  const symbol = isNative ? coin : token?.symbol;
   const holders = isNative ? portfolio?.native : token?.holders;
   const rows = useMemo((): PickRow[] => {
     const balances = new Map(holders?.map((h) => [h.wallet, h.balance]));
@@ -65,7 +65,7 @@ export function TransferPage() {
       isMaster: w.isMaster,
     }));
   }, [wallets, holders]);
-  // The Master Gas Wallet holds BNB for gas, so when collecting BNB it is included only if the user ticks it.
+  // The Master Gas Wallet holds coins for gas, so when collecting coins it is included only if the user ticks it.
   const selected = useMemo(
     () => picked ?? new Set(rows.filter((r) => r.balance !== '0' && r.hasKey && !(isNative && r.isMaster)).map((r) => r.address)),
     [picked, rows, isNative],
@@ -86,14 +86,14 @@ export function TransferPage() {
     setPicked(null);
   };
   const missing = !symbol
-    ? tr('Choose BNB or a token to continue')
+    ? tr('Choose {coin} or a token to continue')
     : selected.size === 0
       ? tr('Select at least one source wallet')
       : destination.trim() === ''
         ? tr('Enter a destination wallet to continue')
         : mode === 'fixed' && fixedAmount.trim() === ''
           ? isNative
-            ? tr('Enter the BNB amount')
+            ? tr('Enter the {coin} amount')
             : tr('Enter the token amount')
           : mode === 'threshold' && minBalance.trim() === ''
             ? tr('Enter the minimum balance')
@@ -111,14 +111,14 @@ export function TransferPage() {
       )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-5">
-          <Panel title={tr('BNB or token')}>
+          <Panel title={tr('{coin} or token')}>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label={tr('Asset to transfer')}>
                 {(id) => (
                   <select id={id} className="field" value={tokenAddress} onChange={(e) => selectToken(e.target.value)}>
-                    <option value="">{tr('Choose BNB or a token held by your wallets')}</option>
+                    <option value="">{tr('Choose {coin} or a token held by your wallets')}</option>
                     <option value={NATIVE}>
-                      {tr('BNB: {0} in {1} {1|wallet|wallets}', shortUnits(portfolio.nativeTotal, 18, 6), portfolio.native.length)}
+                      {tr('{coin}: {0} in {1} {1|wallet|wallets}', shortUnits(portfolio.nativeTotal, 18, 6), portfolio.native.length)}
                     </option>
                     {tokens.map((t) => (
                       <option key={t.address} value={t.address}>
@@ -150,7 +150,7 @@ export function TransferPage() {
               </Field>
             </div>
             {token && <TokenLine token={token} />}
-            {isNative && <p className="mt-3 text-dim">{tr('The native BNB coin of {0}, not the WBNB token.', say(network.name))}</p>}
+            {isNative && <p className="mt-3 text-dim">{tr('The native coin of {0}, not a wrapped token such as W{coin}.', say(network.name))}</p>}
             {token?.suspicious && (
               <div className="mt-3">
                 <Notice tone="warn">{tr('This token name looks like a scam. Do not open any link in a token name.')}</Notice>
@@ -162,7 +162,7 @@ export function TransferPage() {
             {symbol ? (
               <WalletPicker key={tokenAddress} rows={rows} selected={selected} onChange={setPicked} symbol={symbol} decimals={token?.decimals ?? 18} />
             ) : (
-              <p className="py-10 text-center text-dim">{tr('Choose BNB or a token to see the wallets holding it')}</p>
+              <p className="py-10 text-center text-dim">{tr('Choose {coin} or a token to see the wallets holding it')}</p>
             )}
           </Panel>
         </div>
@@ -204,25 +204,25 @@ export function TransferPage() {
             <div className="space-y-4">
               {isNative ? (
                 <>
-                  <p className="text-dim">{tr('Each wallet pays its own fee in BNB. The Master Gas Wallet is not needed, and there is no gas funding or sweep.')}</p>
+                  <p className="text-dim">{tr('Each wallet pays its own fee in {coin}. The Master Gas Wallet is not needed, and there is no gas funding or sweep.')}</p>
                   {master && selected.has(master.address) && (
-                    <Notice tone="warn">{tr('The Master Gas Wallet is selected as a source wallet. After this transfer it may have no BNB left to fund gas.')}</Notice>
+                    <Notice tone="warn">{tr('The Master Gas Wallet is selected as a source wallet. After this transfer it may have no {coin} left to fund gas.')}</Notice>
                   )}
                 </>
               ) : master ? (
                 <p className="flex flex-wrap items-center gap-x-1.5">
                   {tr('Master Gas Wallet')}{' '}<AddressText value={master.address} />
-                  <span className="num text-dim">{master.bnb === null ? tr('balance not read yet') : `${bnb(master.bnb)} BNB`}</span>
+                  <span className="num text-dim">{master.bnb === null ? tr('balance not read yet') : `${bnb(master.bnb)} ${coin}`}</span>
                 </p>
               ) : (
                 <Notice tone="warn" actions={<a href="#/gas" className="underline">{tr('Set up')}</a>}>
-                  {tr('No Master Gas Wallet is set, so BNB cannot be funded automatically.')}
+                  {tr('No Master Gas Wallet is set, so {coin} cannot be funded automatically.')}
                 </Notice>
               )}
               {!isNative && (
                 <>
-                  <Toggle checked={autoFund} onChange={setAutoFund} label={tr('Fund BNB automatically for wallets short of gas')} hint={tr('Funds only the missing amount plus the buffer.')} />
-                  <Toggle checked={autoSweep} onChange={setAutoSweep} label={tr('Sweep leftover BNB back to the Master Gas Wallet automatically')} hint={tr('This includes BNB the source wallets already held.')} />
+                  <Toggle checked={autoFund} onChange={setAutoFund} label={tr('Fund {coin} automatically for wallets short of gas')} hint={tr('Funds only the missing amount plus the buffer.')} />
+                  <Toggle checked={autoSweep} onChange={setAutoSweep} label={tr('Sweep leftover {coin} back to the Master Gas Wallet automatically')} hint={tr('This includes {coin} the source wallets already held.')} />
                 </>
               )}
               <NumberField label={tr('Wallets processed in parallel')} value={concurrency} onChange={setConcurrency} min={1} max={20} />
